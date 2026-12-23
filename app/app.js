@@ -7,33 +7,37 @@ const NOTAS = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#',
 const ESCALAS = { menor: [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0], maior: [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1], livre: Array(12).fill(1) };
 
 /* ---------- efeitos e ajustes prontos ---------- */
-const FX = [   // chave, nome, explicação, cor, rótulo, mínimo, máximo, texto do valor
-  ['melhora', 'Melhoramento da voz', 'tira o ruído de fundo com IA', 'verde'],
-  ['corpo', 'Encorpamento da voz', 'deixa mais grave e cheia', 'ouro'],
-  ['elegante', 'Voz elegante', 'mais clara e suave', 'azul'],
-  ['tune', 'Autotune estilo funk', 'prende a voz na nota certa', 'lima'],
-  ['grito', 'Proteção contra grito', 'segura o volume no limite', 'ouro', 'Limite:', -12, -1, v => num(v) + ' dB'],
-  ['pausa', 'Silêncio nas pausas', 'corta o som quando você para', 'azul'],
-  ['nivel', 'Volume equilibrado', 'aproxima o sussurro da fala alta', 'verde'],
-  ['esse', 'S mais suave', 'tira o chiado do S e do X', 'azul'],
-  ['final', 'Volume final', 'deixa tudo mais alto', 'ouro', 'Aumento:', 0, 18, v => '+' + num(v) + ' dB'],
+const FX = [   // chave, nome, ícone, cor, para que serve
+  ['melhora', 'Ruído', 'onda', 'verde', 'Tira o barulho de fundo: ventilador, umidificador, ar-condicionado, teclado. Usa inteligência artificial para separar a sua voz. Se a voz ficar estranha, diminua.'],
+  ['eco', 'Tirar eco', 'eco', 'azul', 'Diminui o eco do quarto, aquele som de banheiro. Entre 20% e 50% costuma bastar. Muito alto, a voz fica seca demais.'],
+  ['pausa', 'Pausas', 'pausa', 'lima', 'Corta o som quando você para de falar. Ajuda a esconder o clique do mouse. Se comer o começo das palavras, diminua.'],
+  ['corpo', 'Graves', 'grave', 'ouro', 'Deixa a voz mais grave e cheia, estilo locutor.'],
+  ['elegante', 'Clareza', 'brilho', 'ceu', 'Deixa as palavras mais fáceis de entender e a voz menos abafada.'],
+  ['nivel', 'Compressor', 'comp', 'lima', 'Aproxima a fala baixa da fala alta, para o volume ficar parecido o tempo todo.'],
+  ['esse', 'De-esser', 'esse', 'azul', 'Suaviza o chiado do S, do X e do CH.'],
+  ['grito', 'Anti-grito', 'escudo', 'ouro', 'Segura gritos e risadas para não estourar o ouvido de quem escuta. Quanto maior, mais cedo ele segura.'],
+  ['tune', 'Autotune', 'tune', 'verde', 'Prende a voz na nota certa, como no funk e no trap. Escolha o tom da música em Ajustes finos.'],
 ];
-const monta = (eq, l, tom = 9) => ({ eqOn: true, eq, tom, escala: 'menor', fx: Object.fromEntries(FX.map(([k]) => [k, { on: !!l[k][0], v: l[k][1], ...(l[k][2] ? { x: l[k][2] } : {}) }])) });
-const PRONTOS = {
-  Natural: monta(F([60, -6, .7], [130, 1.5, 1], [350, -2, 1.2], [1200, 0], [4000, 1.5, 1], [10000, 0]), { melhora: [1, 60], corpo: [1, 20], elegante: [1, 20], tune: [0, 70], grito: [1, -3], pausa: [0, 30], nivel: [1, 40], esse: [0, 40], final: [1, 4] }),
-  Podcast: monta(F([60, -4, .7], [130, 3, 1], [350, -3, 1.2], [1200, 0], [4000, 2.5, 1], [10000, 1]), { melhora: [1, 75], corpo: [1, 50], elegante: [1, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 25], nivel: [1, 65], esse: [1, 50], final: [1, 6] }),
-  Funk: monta(F([60, -6, .7], [130, 2, 1], [350, -3, 1.2], [1200, 1], [4000, 3, 1], [10000, 2.5]), { melhora: [1, 60], corpo: [1, 40], elegante: [1, 50], tune: [1, 95], grito: [1, -2], pausa: [0, 30], nivel: [1, 75], esse: [1, 60], final: [1, 6] }),
-  'Do vídeo': monta(F([42, 7.5], [83, 5.5], [166, 3.5], [4000, -3], [8000, -3.2], [16000, 1.9]), { melhora: [1, 12, { nr: 10 }], corpo: [1, 10, { sat: 1, g: 0 }], elegante: [0, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 60, { thr: -33, range: 80 }], nivel: [1, 30, { thr: -15.5, ratio: 2, att: 70, rel: 100, knee: 1 }], esse: [0, 40], final: [1, 8.5] }),
+const IC = {
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6', mudo: 'M4 9h3l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6', som: 'M4 9h3l5-4v14l-5-4H4zM15.5 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11',
+  onda: 'M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12M22.500 11v2', eco: 'M12 11v2M8.500 8.500a5 5 0 0 0 0 7M15.500 8.500a5 5 0 0 1 0 7M5.500 5.500a9 9 0 0 0 0 13M18.500 5.500a9 9 0 0 1 0 13', pausa: 'M12 3a9 9 0 1 0 .01 0M10 9v6M14 9v6', grave: 'M2 18c5 0 5-12 9-12s4 9 7 9 2-1 4-1',
+  brilho: 'M12 3c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9', comp: 'M14 10l6-6M15 4h5v5M10 14l-6 6M4 15v5h5', esse: 'M7 4c-3 4 3 5 0 9s2 4 0 7M12.500 4c-3 4 3 5 0 9s2 4 0 7M18 4c-3 4 3 5 0 9s2 4 0 7', escudo: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12h.01M12 9.500a4 4 0 0 1 0 5M15 8a6.500 6.500 0 0 1 0 8', tune: 'M10 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M4 11a6 6 0 0 0 12 0M10 17v4M7 21h6M19 2v6M16 5h6',
+  engre: 'M12 9a3 3 0 1 0 .01 0M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800', varinha: 'M4 20L15 9M17 3v4M15 5h4M20 10v3M18.500 11.500h3M9 4v3M7.500 5.500h3', corte: 'M3 18h3c5 0 4-11 9-11h6', vento: 'M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7', barras: 'M4 20v-3M9 20v-7M14 20V9M19 20V4', finos: 'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4', volta: 'M4 12a8 8 0 1 0 3-6M4 4v5h5', fone: 'M4 15v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z',
 };
-let S = ler('atual') || copia(PRONTOS.Natural), nome = ler('nome') || 'Natural';
+const icone = n => `<svg viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`; document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = icone(e.dataset.i));
+let S = completa(ler('atual') || copia(ABAS.Natural.Natural.s)), nome = ler('nome') || 'Natural', base = ler('base') || nome, mudo = false;
+const meus = ler('meus') || (ler('meu') ? { 'Meu ajuste': ler('meu') } : {});
 
-function calcula(s) {          // transforma os controles simples nos números de cada efeito
+function calcula(s, ca = cal()) {          // transforma os controles simples nos números de cada efeito
   const { melhora: m, corpo: c, elegante: e, tune: t, grito: g, pausa: p, nivel: n, esse: z, final: f } = s.fx;
   const mx = m.x || { nr: m.v }, cx = c.x || { sat: c.v * .02, g: c.v * .09 };
   return {
-    ruido: { on: m.on, v: mx.nr },
-    bq: [...s.eq.map(b => ['peaking', b.f, b.q, s.eqOn ? b.g : 0]), ['peaking', 150, .7, c.on ? cx.g : 0], ['peaking', 320, 1, e.on ? -e.v * .04 : 0], ['highshelf', 5500, 1, e.on ? e.v * .07 : 0]],
+    ruido: { on: m.on, v: mx.nr, eco: s.fx.eco.on ? s.fx.eco.v : 0 },
+    bq: [...s.eq.map(b => ['peaking', b.f, b.q, s.eqOn ? b.g : 0]), ['peaking', 150, .7, c.on ? cx.g : 0], ['peaking', 320, 1, e.on ? -e.v * .04 : 0], ['highshelf', 5500, 1, e.on ? e.v * .07 : 0],
+      ['highpass', s.hpOn ? s.hp : 10, -3, 0], ...FAIXAS.map((x, i) => [x[2], x[3], x[4], ca ? ca.tom[i] : 0])],
+    pre: ca ? 10 ** (ca.g / 20) : 1,
     p: {
+      puff: s.puff, auto: s.auto ? Math.max(-55, ca ? ca.ruido + ca.g - (m.on ? .3 * mx.nr : 0) + 10 : -50) : 0,
       sat: { on: c.on && cx.sat > 0, v: cx.sat }, esse: { on: z.on, v: z.v },
       tune: { on: t.on, v: t.v, tom: s.tom, escala: ESCALAS[s.escala] },
       comp: { on: n.on, ...(n.x || { thr: -12 - .2 * n.v, ratio: 1.5 + .03 * n.v, att: 10, rel: 120, knee: 6 }) },
@@ -50,27 +54,33 @@ const aviso = (t, ms = 9000) => { $('msg').textContent = t; $('msg').hidden = !t
 const modelo = fetch('rnnoise.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
 async function novo(C, ...a) { const c = new C(...a); c.modulo = await modelo; await c.audioWorklet.addModule('efeitos.js'); return c; }
 const contexto = async () => { ctx ??= await novo(AudioContext, { sampleRate: SR }); await ctx.resume(); return ctx; };
-function corrente(c, s) {
-  const d = calcula(s), bq = d.bq.map(() => c.createBiquadFilter()), um = { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' };
-  const ru = new AudioWorkletNode(c, 'ruido', { ...um, processorOptions: { modulo: c.modulo, p: d.ruido } }); ru.connect(bq[0]);
+function corrente(c, s, ca) {   // ca: ajuste do microfone (null = nenhum)
+  const d = calcula(s, ca), pre = c.createGain(), bq = d.bq.map(() => c.createBiquadFilter()), um = { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' };
+  const ru = new AudioWorkletNode(c, 'ruido', { ...um, processorOptions: { modulo: c.modulo, p: d.ruido } }); pre.connect(ru).connect(bq[0]);
   const fx = new AudioWorkletNode(c, 'efeitos', { ...um, processorOptions: d.p });
   bq.forEach((b, i) => b.connect(bq[i + 1] || fx));
   const muda = (s, ja) => {
-    const d = calcula(s), por = (p, v) => ja ? p.value = v : p.setTargetAtTime(v, c.currentTime, .02);
-    d.bq.forEach(([t, f, q, g], i) => { bq[i].type = t; por(bq[i].frequency, f); por(bq[i].Q, q); por(bq[i].gain, g); }); if (!ja) { ru.port.postMessage(d.ruido); fx.port.postMessage(d.p); }
+    const d = calcula(s, ca), por = (p, v) => ja ? p.value = v : p.setTargetAtTime(v, c.currentTime, .02);
+    por(pre.gain, d.pre); d.bq.forEach(([t, f, q, g], i) => { bq[i].type = t; por(bq[i].frequency, f); por(bq[i].Q, q); por(bq[i].gain, g); }); if (!ja) { ru.port.postMessage(d.ruido); fx.port.postMessage(d.p); }
   };
   muda(s, true); let ult = { ent: 0, voz: 0 }; ru.port.onmessage = e => { ult = e.data; };
-  return { ent: ru, sai: fx, muda, ouve: f => { fx.port.onmessage = e => f({ ...e.data, ...ult }); }, fim: () => { fx.port.onmessage = null; fx.disconnect(); ru.port.postMessage('fim'); fx.port.postMessage('fim'); } };
+  return { ent: pre, sai: fx, muda, ouve: f => { fx.port.onmessage = e => f({ ...e.data, ...ult }); }, fim: () => { fx.port.onmessage = null; fx.disconnect(); ru.port.postMessage('fim'); fx.port.postMessage('fim'); } };
 }
-async function render(dados, s) {
-  const c = await novo(OfflineAudioContext, 1, dados.length, SR), b = c.createBuffer(1, dados.length, SR), src = c.createBufferSource(); b.copyToChannel(dados, 0); src.buffer = b;
-  const k = corrente(c, s); src.connect(k.ent); k.sai.connect(c.destination); src.start(); return (await c.startRendering()).getChannelData(0);
+const previa = new Worker('previa.js'), espera = {}; let nPrev = 0, guardado = null;
+previa.onmessage = ({ data: d }) => { const e = espera[d.id]; delete espera[d.id]; d.erro ? e.nao(new Error(d.erro)) : e.ok(d.som); };
+const passa = m => new Promise((ok, nao) => { const id = ++nPrev; espera[id] = { ok, nao }; previa.postMessage({ ...m, id }); });
+async function render(dados, s, ca) {   // ruído e eco são a parte demorada: só refaz quando eles mudam
+  const d = calcula(s, ca), ch = JSON.stringify([d.pre, d.ruido]);
+  if (guardado?.dados !== dados || guardado.ch !== ch) guardado = { dados, ch, som: await passa({ tipo: 'ruido', som: dados, ganho: d.pre, op: { modulo: await modelo, p: d.ruido } }) };
+  const c = new OfflineAudioContext(1, dados.length, SR), b = c.createBuffer(1, dados.length, SR), src = c.createBufferSource(); b.copyToChannel(guardado.som, 0); src.buffer = b; let n = src;
+  for (const [t, f, q, g] of d.bq) { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; x.gain.value = g; n.connect(x); n = x; } n.connect(c.destination); src.start();
+  return passa({ tipo: 'efeitos', som: (await c.startRendering()).getChannelData(0), op: d.p });
 }
 const blocos = d => { const r = []; for (let i = 0; i + 2400 <= d.length; i += 2400) { let s = 0; for (let j = i; j < i + 2400; j++) s += d[j] * d[j]; r.push(10 * Math.log10(s / 2400 + 1e-12)); } return r; };
 const pct = (r, p) => [...r].sort((a, b) => a - b)[Math.floor((r.length - 1) * p)] ?? -120;
 const nivelVoz = d => { const r = blocos(d), t = pct(r, .95) - 15, v = r.filter(x => x > t); return v.reduce((a, b) => a + b, 0) / (v.length || 1); };
 const picoDe = d => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-async function processa() { if (!cru) return; const eu = ++vez, r = await render(cru, S); if (eu !== vez) return; tratado = r; mixa(); desenhaOnda(); }
+let fazendo = null; const processa = () => { vez++; return fazendo ??= (async () => { try { let eu, r; do { eu = vez; if (!cru) return; r = await render(cru, S); } while (eu !== vez); tratado = r; mixa(); desenhaOnda(); } finally { fazendo = null; } })(); };   // um cálculo por vez
 function mixa() {              // compara no mesmo volume: a versão mais alta é abaixada
   const vai = (n, v, c) => n.gain.setTargetAtTime(v, c.currentTime, .012);
   if (toca) { let o = 1, t = 1; if (tratado) { const d = nivelVoz(tratado) - nivelVoz(cru); d > 0 ? t = 10 ** (-d / 20) : o = 10 ** (d / 20); } vai(toca.o, versao === 'O' ? o : 0, ctx); vai(toca.t, versao === 'T' ? t : 0, ctx); }
@@ -92,7 +102,7 @@ const erroMic = e => aviso(e.name === 'NotAllowedError' ? 'O Windows bloqueou o 
 async function ligaAo(q) {
   let st, c;
   try {
-    st = await abreMic(); c = await novo(AudioContext, { sampleRate: SR, latencyHint: 'interactive' }); if (q === 'app') await c.setSinkId(cabo); await c.resume();
+    st = await abreMic(); st.getAudioTracks()[0].enabled = !mudo; c = await novo(AudioContext, { sampleRate: SR, latencyHint: 'interactive' }); if (q === 'app') await c.setSinkId(cabo); await c.resume();
     const m = liga(c, c.createMediaStreamSource(st), S); m.st = st; ao[q] = m; if (q === 'app') m.t.gain.value = 1; else mixa();
     m.k.ouve(d => { if (!toca && (q === 'fone' || !ao.fone)) mede(d); });
     st.getAudioTracks()[0].onended = () => { desliga(q); aviso('O microfone foi desconectado.'); };
@@ -103,7 +113,7 @@ async function religa() { for (const q of ['fone', 'app']) if (ao[q]) { await de
 let ocup = false; const umaVez = f => async (...a) => { if (ocup) return; ocup = true; try { await f(...a); } finally { ocup = false; } };
 $('vivo').onclick = umaVez(async () => { if (ao.fone) return desliga('fone'); parar(); await ligaAo('fone'); if (ao.fone) aviso('Use fone de ouvido. Na caixa de som o microfone apita.', 5000); });
 async function ligaTudo() {     // abre o cabo virtual, manda a voz para ele e faz o Windows usar esse microfone
-  $('enviar').disabled = true; $('envT').textContent = '(ligando, leva alguns segundos)';
+  $('enviar').disabled = true; $('situ').textContent = 'Ligando, leva alguns segundos';
   try {
     if (!await pedeWin('cabo')) return; await listas(); if (!cabo || !win.b1) return aviso('Não encontrei o microfone virtual. Reinicie o PC e tente de novo.');
     const real = win.id; if (!ao.app) await ligaAo('app'); if (!ao.app) return;
@@ -113,17 +123,18 @@ async function ligaTudo() {     // abre o cabo virtual, manda a voz para ele e f
 async function desligaTudo() { guarda('todos', false); if (win) await pedeWin('padrao', win.id); window.pc.ativo(null); await desliga('app'); }
 $('enviar').onchange = async () => { if (ocup) return estado(); ocup = true; try { if ($('enviar').checked) { await ligaTudo(); if (ao.app) aviso('Pronto. Pode fechar esta janela: a voz continua tratada em todos os programas.'); } else await desligaTudo(); } finally { ocup = false; } };
 
-$('rec').onclick = umaVez(async () => {
+$('rec').onclick = umaVez(() => grava());
+async function grava(depois) {   // com "depois", para sozinha aos 11 segundos
   if (grav) return grav(); parar(); await desliga('fone'); let st;
   try {
     const c = await contexto(); st = await abreMic(); const src = c.createMediaStreamSource(st), cap = new AudioWorkletNode(c, 'captura', { channelCount: 1, channelCountMode: 'explicit', numberOfOutputs: 0 }), partes = []; let n = 0;
-    cap.port.onmessage = e => { if (!grav) return; partes.push(e.data); n += e.data.length; if (n % 9600 < 128) { $('nvT').textContent = n < 2 * SR ? 'Fique em silêncio…' : `Agora fale: ${Math.floor(n / SR)} s`; } if (n > 60 * SR) grav(); };
-    grav = () => { grav = null; st.getTracks().forEach(t => t.stop()); src.disconnect(); const d = new Float32Array(n); let i = 0; for (const p of partes) { d.set(p, i); i += p.length; } estado(); if (n < SR) return aviso('A gravação ficou curta demais. Grave pelo menos 5 segundos.'); carrega(d); };
-    src.connect(cap); estado();
+    cap.port.onmessage = e => { if (!grav) return; partes.push(e.data); n += e.data.length; if (n % 9600 < 128) { $('nvT').textContent = n < 2 * SR ? 'Fique em silêncio…' : `Agora fale: ${Math.floor(n / SR)} s`; } if (n > (depois ? 11 : 60) * SR) grav(); };
+    grav = () => { grav = null; st.getTracks().forEach(t => t.stop()); src.disconnect(); const d = new Float32Array(n); let i = 0; for (const p of partes) { d.set(p, i); i += p.length; } estado(); if (n < (depois ? 6 : 1) * SR) return aviso(`A gravação ficou curta demais. Grave pelo menos ${depois ? 8 : 5} segundos.`); carrega(d).then(() => depois?.(d)); };
+    src.connect(cap); estado(); if (depois) aviso('Fique 2 segundos em silêncio. Depois fale normalmente até parar sozinho.', 11000);
   } catch (e) { st?.getTracks().forEach(t => t.stop()); erroMic(e); }
-});
+}
 async function carrega(d) {
-  cru = d; tratado = null; const p = picoDe(d), r = blocos(d), dif = pct(r, .9) - pct(r, .1); cartoes();
+  cru = d; tratado = null; const p = picoDe(d), r = blocos(d), dif = pct(r, .9) - pct(r, .1); estado();
   if (p > .985) aviso('O som estourou na gravação. Baixe um pouco o Volume no Windows e grave de novo.');
   else if (p < .03) aviso('A voz ficou muito baixa. Chegue mais perto ou aumente o Volume no Windows.');
   else if (dif < 15) aviso(`Sua voz está só ${num(dif, 0)} dB acima do barulho do ambiente. Chegar mais perto do microfone ajuda mais do que qualquer efeito.`);
@@ -139,12 +150,15 @@ $('salvar').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); a.download = 'minha-voz.wav'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 function estado() {
-  $('vivo').classList.toggle('on', !!ao.fone); $('vivo').textContent = ao.fone ? 'Parar de escutar' : 'Escutar minha voz ao vivo';
-  $('rec').classList.toggle('on', !!grav); $('rec').textContent = grav ? 'Parar gravação' : cru ? 'Gravar de novo' : 'Gravar e comparar';
-  $('play').hidden = $('salvar').hidden = !cru || !!grav; $('play').textContent = toca ? 'Parar' : 'Ouvir'; $('enviar').checked = !!ao.app;
-  $('situ').textContent = ao.app ? 'Ligado em todos os programas' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : 'Pronto'; $('envT').textContent = ao.app ? '(ligado, pode fechar a janela)' : '(Gravador, Discord, OBS, navegador)';
+  const tx = (b, t) => $(b).querySelector('span').textContent = t;
+  $('vivo').classList.toggle('on', !!ao.fone); tx('vivo', ao.fone ? 'Parar de escutar' : 'Escutar minha voz');
+  $('rec').classList.toggle('on', !!grav); tx('rec', grav ? 'Parar gravação' : cru ? 'Gravar de novo' : 'Gravar e comparar');
+  $('play').hidden = $('salvar').hidden = !cru || !!grav; $('play').textContent = toca ? 'Parar' : 'Ouvir'; $('enviar').checked = !!ao.app; $('acha').disabled = !cru;
+  $('mudo').setAttribute('aria-pressed', mudo); tx('mudo', mudo ? 'Mutado' : 'Mutar');
+  $('situ').textContent = mudo ? 'Microfone mutado' : ao.app ? 'Ligado em todos os programas' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : 'Pronto'; $('envT').textContent = ao.app ? 'Ligado. Pode fechar a janela.' : 'Desligado. A chave fica no alto da janela.';
   if (!toca && !ao.fone && !ao.app && !grav) { $('nv').textContent = ''; $('nvT').textContent = 'Som desligado'; } anima();
 }
+$('mudo').onclick = () => { mudo = !mudo; for (const m of [ao.fone, ao.app]) m?.st.getAudioTracks().forEach(t => t.enabled = !mudo); estado(); };
 
 /* ---------- Windows ---------- */
 let cabo = '', win = null, trava = ler('trava') ?? null, ocupado = false;
@@ -165,41 +179,90 @@ $('vol').onchange = async () => { if (trava != null) travar(+$('vol').value); aw
 setInterval(async () => { if (ocupado || !nomeMic()) return; await pedeWin(); if (trava != null && win && !ocupado && Math.abs(win.volume - trava) > 1) await pedeWin('volume', trava); }, 4000);
 async function listas() {
   const d = await navigator.mediaDevices.enumerateDevices(), so = k => d.filter(x => x.kind === k && x.label && !['default', 'communications'].includes(x.deviceId));
-  const limpa = s => s.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ''), enche = (el, l, chave, pref) => { const q = el.selectedOptions[0]?.text || ler(chave); el.replaceChildren(...l.map(x => new Option(limpa(x.label), x.deviceId))); const i = [...el.options].findIndex(o => o.text === q), j = [...el.options].findIndex(o => pref.test(o.text)); el.selectedIndex = l.length ? Math.max(0, i >= 0 ? i : j) : -1; };
-  enche($('mic'), so('audioinput').filter(x => !/voicemeeter|cable output/i.test(x.label)), 'mic', /fifine/i);
+  const padrao = d.find(x => x.kind === 'audioinput' && x.deviceId === 'default')?.label || '', limpa = s => s.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ''), enche = (el, l, chave) => { const q = el.selectedOptions[0]?.text || ler(chave); el.replaceChildren(...l.map(x => new Option(limpa(x.label), x.deviceId))); const i = [...el.options].findIndex(o => o.text === q), j = [...el.options].findIndex(o => padrao.includes(o.text)); el.selectedIndex = l.length ? Math.max(0, i >= 0 ? i : j) : -1; };
+  enche($('mic'), so('audioinput').filter(x => !/voicemeeter|cable output|vb-audio/i.test(x.label)), 'mic'); if (!$('mic').options.length) $('mic').append(new Option('Nenhum microfone ligado', ''));
   const vs = so('audiooutput').filter(x => /voicemeeter (aux |vaio3 )?input|cable input/i.test(x.label)); cabo = vs.find(x => /^voicemeeter input/i.test(x.label))?.deviceId || ''; $('vir').hidden = !cabo;
   $('virT').textContent = cabo ? 'O Windows passa a usar o microfone "Voicemeeter Out B1", com a sua voz já tratada.' : 'Precisa do Voicemeeter instalado. Ele é gratuito e cria o microfone virtual.';
 }
-$('mic').onchange = async () => { guarda('mic', nomeMic()); if (trava != null) travar(null); await pedeWin(); await religa(); if (ao.app) window.pc.ativo(win.id); };
+$('mic').onchange = async () => { guarda('mic', nomeMic()); if (trava != null) travar(null); mostraCal(); await pedeWin(); await religa(); if (ao.app) window.pc.ativo(win.id); };
 navigator.mediaDevices.addEventListener('devicechange', async () => { await listas(); if (ler('todos') && !ao.app && !ocup && nomeMic()) { ocup = true; try { await ligaTudo(); } finally { ocup = false; } } });
 document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => window.pc.janela(b.dataset.j));
 
 /* ---------- controles ---------- */
 const pinta = r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%');
 function mudou(manual = true) {
-  if (manual) { nome = ''; marca(); } guarda('atual', S); guarda('nome', nome); toca?.k.muda(S); ao.fone?.k.muda(S); ao.app?.k.muda(S);
-  desenhaEq(); desenhaCartoes(); clearTimeout(tproc); tproc = setTimeout(processa, 250);
+  if (manual) { nome = ''; marca(); } guarda('atual', S); guarda('nome', nome); guarda('base', base); toca?.k.muda(S); ao.fone?.k.muda(S); ao.app?.k.muda(S);
+  desenhaEq(); clearTimeout(tproc); tproc = setTimeout(processa, 150);
 }
-const marca = () => document.querySelectorAll('#pres [data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === nome));
+const marca = () => { document.querySelectorAll('#pres [data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === nome)); const p = achaPreset(nome); $('diz').textContent = p ? `${nome}: ${p.diz}` : nome ? `${nome}: guardado por você` : 'Mexido por você. Para não perder, guarde na aba Meus.'; };
+let aba = achaPreset(nome)?.aba || (meus[nome] ? 'Meus' : ler('aba')); if (aba !== 'Meus' && !ABAS[aba]) aba = 'Natural';
 function prontos() {
-  $('pres').replaceChildren(...[...Object.keys(PRONTOS), 'Meu ajuste'].map(n => { const b = document.createElement('button'); b.textContent = b.dataset.p = n; b.onclick = () => { const s = n === 'Meu ajuste' ? ler('meu') : PRONTOS[n]; if (!s) return aviso('Você ainda não guardou um ajuste. Mexa nos controles e clique em Guardar.'); S = copia(s); nome = n; sel = -1; marca(); cartoes(); mudou(false); }; return b; }));
-  const g = document.createElement('button'); g.textContent = 'Guardar'; g.title = 'Guarda os controles de agora em Meu ajuste'; g.onclick = () => { guarda('meu', S); nome = 'Meu ajuste'; marca(); guarda('nome', nome); aviso('Guardado em Meu ajuste.', 3000); }; $('pres').append(g); marca();
+  const bt = (n, on, f) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', on); b.onclick = f; return b; };
+  $('abas').replaceChildren(...['Natural', 'Gameplay', 'Podcast', 'Live', 'Música', 'Meus'].map(n => bt(n, n === aba, () => { aba = n; guarda('aba', n); prontos(); })));
+  $('pres').replaceChildren(...Object.keys(aba === 'Meus' ? meus : ABAS[aba]).flatMap(n => {
+    const b = bt(n, n === nome, () => usa(n)); b.dataset.p = n; b.title = achaPreset(n)?.diz || ''; if (aba !== 'Meus') return b;
+    const x = bt('×', false, () => { delete meus[n]; guarda('meus', meus); if (nome === n) nome = ''; prontos(); }); x.className = 'tira'; x.title = 'Apagar ' + n; x.ariaLabel = x.title; return [b, x];
+  }));
+  if (aba === 'Meus') {
+    const c = document.createElement('input'); c.className = 'txt'; c.placeholder = 'Nome do ajuste'; c.maxLength = 24; c.ariaLabel = c.placeholder;
+    const g = () => { let n = c.value.trim() || 'Meu ajuste'; if (achaPreset(n)) n += ' (meu)'; meus[n] = copia(S); guarda('meus', meus); nome = base = n; guarda('nome', n); guarda('base', n); prontos(); aviso(`Guardado: ${n}.`, 3000); };
+    c.onkeydown = e => { if (e.key === 'Enter') g(); }; $('pres').append(c, bt('Guardar o de agora', false, g));
+  }
+  marca();
 }
+function usa(n) {              // aplica um ajuste pronto, já acertado para o microfone da pessoa
+  const p = achaPreset(n), s = p ? p.s : meus[n]; if (!s) return; S = completa(copia(s)); nome = base = n; sel = -1;
+  const c = cal(), f = S.fx; if (p && c) {
+    if (f.melhora.on && !f.melhora.x) f.melhora.v = Math.round(Math.min(100, f.melhora.v + Math.max(0, 30 - c.voz + c.ruido) * 1.5));
+    if (f.pausa.on && !f.pausa.x) { const resto = c.ruido + c.g - .3 * f.melhora.v; f.pausa.v = Math.round(Math.min(65, Math.max(f.pausa.v, (resto + 12 + 65) * 2))); }
+  }
+  marca(); cartoes(); mudou(false); if (cru && !toca && !ao.fone && !grav) tocar(); else if (!cru && !ao.fone) aviso('Para ouvir a diferença, clique em Escutar minha voz ou em Ajuste automático.', 5000);
+}
+
+/* ---------- ajuste automático ao microfone ---------- */
+const cals = ler('cals') || {}, cal = () => cals[nomeMic()];
+// faixa do som, filtro que corrige e nível médio aproximado da fala humana nessa faixa
+const FAIXAS = [[100, 280, 'lowshelf', 200, .7, 65], [280, 720, 'peaking', 480, .9, 67.1], [720, 1800, 'peaking', 1200, .9, 60.3], [1800, 4500, 'peaking', 3000, .9, 53.5], [4500, 11000, 'highshelf', 5200, .7, 50]];
+async function mideVoz(d) {
+  const r = blocos(d), voz = nivelVoz(d), ruido = pct(blocos(d.slice(SR / 2, 2.5 * SR)), .5); if (voz - ruido < 8) return null;
+  const s = copia(ABAS.Natural.Natural.s); s.eqOn = s.hpOn = s.puff = false; s.fx.eco.on = false; for (const k of ORDEM) s.fx[k].on = k === 'melhora'; s.fx.melhora.v = 100; const limpo = await render(d, s, null), fala = [];
+  for (const [a, b] of FAIXAS) {
+    const c = new OfflineAudioContext(1, limpo.length, SR), bu = c.createBuffer(1, limpo.length, SR), src = c.createBufferSource(); bu.copyToChannel(limpo, 0); src.buffer = bu; let n = src;
+    for (const [t, f] of [['highpass', a], ['highpass', a], ['lowpass', b], ['lowpass', b]]) { const q = c.createBiquadFilter(); q.type = t; q.frequency.value = f; q.Q.value = -3; n.connect(q); n = q; } n.connect(c.destination); src.start();
+    const l = blocos((await c.startRendering()).getChannelData(0)), lim = pct(r, .95) - 15; let e = 0, k = 0; l.forEach((v, i) => { if (r[Math.max(0, i - 1)] > lim) { e += 10 ** (v / 10); k++; } }); fala.push(10 * Math.log10(e / k + 1e-12));
+  }
+  const dif = FAIXAS.map((f, i) => f[5] - fala[i]), meio = (dif[1] + dif[2]) / 2;      // corrige só metade, para não apagar o jeito da voz
+  return { g: +Math.max(-12, Math.min(24, -22 - voz)).toFixed(1), voz, ruido, tom: dif.map(v => +Math.max(-4, Math.min(4, (v - meio) / 2)).toFixed(1)) };
+}
+function mostraCal() {
+  const c = cal(); $('calT').textContent = c ? `Acertado para este microfone (${c.g > 0 ? '+' : ''}${num(c.g, 0)} dB)` : '';
+  $('cal').innerHTML = `<i>${icone('varinha')}</i>` + (c ? 'Ajustar de novo' : 'Ajuste automático'); $('cal').title = 'Fale por alguns segundos: o programa mede o volume, o barulho e o timbre do seu microfone e acerta os presets para ele.'; $('calX').hidden = !c;
+}
+$('cal').onclick = umaVez(() => grava(async d => {
+  const c = await mideVoz(d); if (!c) return aviso('Não deu para separar a sua voz do barulho. Chegue mais perto do microfone e tente de novo.');
+  cals[nomeMic()] = c; guarda('cals', cals); mostraCal(); if (achaPreset(nome)) usa(nome); else mudou(false); aviso(c.voz - c.ruido < 20 ? `Pronto, mas sua voz está só ${num(c.voz - c.ruido, 0)} dB acima do barulho. Chegar mais perto do microfone ajuda bastante.` : 'Pronto. Clique nos ajustes e ouça a sua própria voz mudando.');
+}));
+$('calX').onclick = () => { delete cals[nomeMic()]; guarda('cals', cals); mostraCal(); if (achaPreset(nome)) usa(nome); else mudou(false); };
+const doGrito = v => Math.round((-1 - v) / .11), oGrito = p => -1 - p * .11;    // 0% segura em -1 dB, 100% em -12 dB
 function cartoes() {
-  $('fx').replaceChildren(...FX.map(([k, tit, exp, c, rot = 'Força:', mi = 0, ma = 100, txt = v => num(v, 0) + '%']) => {
-    const e = document.createElement('section'), s = S.fx[k]; e.className = 'v ef' + (s.on ? '' : ' off');
-    e.innerHTML = `<div class="r cab"><div><h2>${tit}</h2><p class="s">(${exp})</p></div><input type="checkbox" class="t" aria-label="${tit}"></div><canvas data-k="${k}"></canvas><label class="faixa"><span class="r s"><span>${rot}</span><b></b></span><input type="range" class="${c}" min="${mi}" max="${ma}" step="${ma > 50 ? 1 : .5}"></label>`;
-    const t = e.querySelector('.t'), r = e.querySelector('[type=range]'), b = e.querySelector('b'), m = () => { b.textContent = s.x ? 'igual ao vídeo' : txt(s.v); pinta(r); }, on = v => { s.on = t.checked = v; e.classList.toggle('off', !v); };
-    t.checked = s.on; r.value = s.v; m(); t.onchange = () => { on(t.checked); mudou(); }; r.oninput = () => { delete s.x; s.v = +r.value; if (!s.on) on(true); m(); mudou(); };
-    const op = document.createElement('div'); op.className = 'op';
-    if (k === 'tune') {
-      const a = document.createElement('select'), z = document.createElement('select'); a.ariaLabel = 'Tom'; z.ariaLabel = 'Escala'; NOTAS.forEach((n, i) => a.append(new Option('Tom: ' + n, i))); z.append(new Option('menor', 'menor'), new Option('maior', 'maior'), new Option('todas as notas', 'livre')); a.value = S.tom; z.value = S.escala;
-      a.onchange = () => { S.tom = +a.value; mudou(); }; z.onchange = () => { S.escala = z.value; mudou(); }; op.append(a, z); e.append(op);
-    }
-    if (k === 'pausa' && cru) { const q = document.createElement('button'); q.className = 'b'; q.textContent = 'Acertar pela minha gravação'; q.onclick = achaPausa; op.append(q); e.append(op); }
-    return e;
-  })); desenhaCartoes();
+  $('fx').replaceChildren(...FX.map(([k, tit, ic, c, d]) => {
+    const e = document.createElement('section'), s = S.fx[k], g = k === 'grito'; e.className = `canal ef ${c}` + (s.on ? '' : ' off');
+    e.innerHTML = `<i>${icone(ic)}</i><h2>${tit}<span class="i" tabindex="0" data-d="${d}"></span></h2><input type="checkbox" class="t" aria-label="Ligar ${tit}"><div class="corpo"><div class="trilho"><input type="range" min="0" max="100" aria-label="Força: ${tit}"></div></div><b class="val"></b>`;
+    const t = e.querySelector('.t'), r = e.querySelector('[type=range]'), b = e.querySelector('.val'), m = () => { b.textContent = s.x ? 'vídeo' : r.value + '%'; pinta(r); }, on = v => { s.on = t.checked = v; e.classList.toggle('off', !v); };
+    t.checked = s.on; r.value = g ? doGrito(s.v) : s.v; m(); t.onchange = () => { on(t.checked); mudou(); }; r.oninput = () => { delete s.x; s.v = g ? oGrito(+r.value) : +r.value; if (!s.on) on(true); m(); mudou(); }; return e;
+  }));
+  const f = S.fx.final; $('final').value = f.on ? f.v : 0; mostraFinal(); $('hpOn').checked = S.hpOn; $('puff').checked = S.puff; $('auto').checked = S.auto; $('hp').value = S.hp; $('tomN').value = S.tom; $('esc').value = S.escala;
 }
+const mostraFinal = () => { pinta($('final')); $('finalT').textContent = '+' + num(+$('final').value) + ' dB'; };
+$('final').oninput = () => { const v = +$('final').value; S.fx.final = { on: v > 0, v }; mostraFinal(); mudou(); };
+[60, 70, 75, 80, 85, 90, 95, 100, 110, 120, 150].forEach(f => $('hp').append(new Option(f + ' Hz', f))); NOTAS.forEach((n, i) => $('tomN').append(new Option('Tom: ' + n, i)));
+for (const k of ['hpOn', 'puff', 'auto']) $(k).onchange = () => { S[k] = $(k).checked; mudou(); };
+$('hp').onchange = () => { S.hp = +$('hp').value; S.hpOn = $('hpOn').checked = true; mudou(); }; $('tomN').onchange = () => { S.tom = +$('tomN').value; mudou(); }; $('esc').onchange = () => { S.escala = $('esc').value; mudou(); };
+$('zeraEq').onclick = () => { S.eq = copia((achaPreset(base)?.s || meus[base] || ABAS.Natural.Natural.s).eq); sel = -1; $('ponto').textContent = ''; mudou(!nome); };
+$('acha').onclick = () => achaPausa();
+for (const [b, p] of [['abreCfg', 'cfg'], ['abreFin', 'fin']]) { const m = v => { $(p).hidden = !v; $(b).setAttribute('aria-expanded', v); }; $(b).onclick = () => m($(p).hidden); $(p).querySelector('[data-fecha]').onclick = () => m(false); addEventListener('keydown', e => { if (e.key === 'Escape') m(false); }); addEventListener('pointerdown', e => { if (!$(p).hidden && !$(p).contains(e.target) && !$(b).contains(e.target)) m(false); }); }
+{ const some = () => $('dica').hidden = true, mostra = e => { const a = e.target.closest?.('.i'); if (!a) return some(); const d = $('dica'), r = a.getBoundingClientRect(); d.textContent = a.dataset.d; d.hidden = false; d.style.left = Math.max(8, Math.min(innerWidth - d.offsetWidth - 8, r.left - d.offsetWidth / 2)) + 'px'; d.style.top = (r.bottom + d.offsetHeight + 12 > innerHeight ? r.top - d.offsetHeight - 7 : r.bottom + 7) + 'px'; };
+  addEventListener('pointerover', mostra); addEventListener('focusin', mostra); addEventListener('focusout', some); addEventListener('click', e => { if (e.target.closest?.('.i')) e.preventDefault(); }); document.querySelectorAll('.i').forEach(a => a.tabIndex = 0); }
 async function achaPausa() {
   const s = copia(S); s.fx.pausa.on = s.fx.final.on = s.fx.grito.on = false; const r = blocos(await render(cru, s)), ru = pct(r, .1), vo = pct(r, .9);
   if (vo - ru < 10) return aviso('A voz e o barulho estão com quase o mesmo volume, então o corte comeria sua fala. Grave mais perto do microfone.');
@@ -208,43 +271,26 @@ async function achaPausa() {
 
 /* ---------- desenhos ---------- */
 function tela(c) { const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, W = Math.round(w * r), H = Math.round(h * r); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
-const CORES = { verde: ['--verde', '--ouro'], ouro: ['--ouro', '--ouro'], azul: ['--azul', '--verde'], lima: ['--lima', '--ouro'] };
-const grad = (g, w, [a, b]) => { const x = g.createLinearGradient(0, 0, w, 0); x.addColorStop(0, cor(a)); x.addColorStop(1, cor(b)); return x; };
-const PT = 60, exemplo = i => { const x = i / PT, v = .75 * Math.abs(Math.sin(x * 9.5)) * (.5 + .5 * Math.abs(Math.sin(i * 2.3))); const m = 57 + 2.6 * Math.sin(x * 7); return { ent: v + .1, voz: v, limpo: v, comp: v * .7, antes: i > 24 && i < 40 ? 1.1 : v * .6, sai: v * .6, red: -v * 9, ess: 1 - .5 * (i % 13 < 3), aberto: v > .22, f0: 440 * 2 ** ((m - 69) / 12), alvo: 440 * 2 ** ((Math.round(m) - 69) / 12), ex: 1 }; };
 let H = [], novoDado = false; const zera = () => { H = []; desenhaCartoes(); desenhaOnda(); };
 function mede(d) { H.push(d); if (H.length > 180) H.shift(); novoDado = true; }
 const F0 = 30, F1 = 18000, fX = (f, w) => Math.log(f / F0) / Math.log(F1 / F0) * w, xF = (x, w) => F0 * (F1 / F0) ** (x / w);
 const oc = new OfflineAudioContext(1, 1, SR), curva = (lista, n) => { const fs = Float32Array.from({ length: n }, (_, i) => xF(i, n - 1)), t = new Float32Array(n), m = new Float32Array(n), p = new Float32Array(n); for (const [ty, f, q, g] of lista) { const b = oc.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q; b.gain.value = g; b.getFrequencyResponse(fs, m, p); m.forEach((v, i) => t[i] += dB(v)); } return t; };
 function linha(g, pts, w, h, estilo) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = estilo; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); g.lineTo(w, h); g.lineTo(0, h); g.globalAlpha = .16; g.fillStyle = estilo; g.fill(); g.globalAlpha = 1; }
-function desenhaCartoes() {
-  const vivo = H.length > 0, dados = vivo ? [...Array(Math.max(0, PT - H.length)).fill(null), ...H.slice(-PT)] : Array.from({ length: PT }, (_, i) => exemplo(i));
-  const alt = v => Math.max(0, Math.min(1, (dB(v) + 60) / 60)), A = v => vivo ? alt(v) : Math.min(1, v);
-  document.querySelectorAll('.ef canvas').forEach(c => {
-    const k = c.dataset.k, f = FX.find(x => x[0] === k), [g, w, h] = tela(c), m = h / 2, e = grad(g, w, CORES[f[3]]), px = w / PT, bar = (i, v, a) => { const y = Math.max(1, v * (m - 3)); g.globalAlpha = a; g.fillStyle = e; g.fillRect(i * px, m - y, Math.max(2, px * .5), 2 * y); g.globalAlpha = 1; };
-    if (k === 'corpo' || k === 'elegante') { const l = calcula({ ...S, fx: { ...S.fx, [k]: { ...S.fx[k], on: true } } }).bq, t = curva(k === 'corpo' ? [l[6]] : l.slice(7), 90); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, h * .62, w, 1); linha(g, [...t].map((v, i) => [i / 89 * w, h * .62 - v * h * .058]), w, h, e); return; }
-    if (k === 'tune') {
-      const ns = dados.filter(d => d?.f0).map(d => 69 + 12 * Math.log2(d.f0 / 440)), md = ns.length ? pct(ns, .5) : 57, y = f => m - (69 + 12 * Math.log2(f / 440) - md) * h * .1;
-      for (const [q, a, l] of [['f0', .45, 2], ['alvo', 1, 3.5]]) { g.beginPath(); let pen = false; dados.forEach((d, i) => { if (!d?.f0) { pen = false; return; } const Y = y(d[q]); pen ? g.lineTo(i * px, Y) : g.moveTo(i * px, Y); pen = true; }); g.globalAlpha = a; g.lineWidth = l; g.lineJoin = 'round'; g.strokeStyle = q === 'f0' ? '#fff' : e; g.stroke(); g.globalAlpha = 1; } return;
-    }
-    dados.forEach((d, i) => { if (!d) return;
-      if (k === 'melhora') { bar(i, A(d.ent), .3); bar(i, A(d.voz), 1); }
-      if (k === 'grito') { bar(i, A(d.antes), .3); bar(i, A(d.ex ? Math.min(d.antes, .72) : d.sai), 1); }
-      if (k === 'pausa') bar(i, A(d.comp), d.aberto ? 1 : .22);
-      if (k === 'nivel') { bar(i, A(d.limpo), .3); bar(i, A(d.ex ? .2 + d.limpo * .45 : d.comp), 1); }
-      if (k === 'esse') { bar(i, A(d.limpo), .3); bar(i, A(d.limpo) * (d.ess ?? 1), 1); }
-      if (k === 'final') bar(i, A(d.sai), 1); });
-    if (k === 'grito') { const y = (vivo ? alt(10 ** (S.fx.grito.v / 20)) : .72) * (m - 3); g.strokeStyle = cor('--ouro'); g.setLineDash([6, 5]); g.lineWidth = 1.5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, m + s * (y + 1)); g.lineTo(w, m + s * (y + 1)); g.stroke(); } g.setLineDash([]); }
-  });
+function desenhaCartoes() {        // barras de nível da entrada e da saída, de -60 a 0 dB
+  for (const [id, k] of [['mEnt', 'ent'], ['mSai', 'sai']]) {
+    const [g, w, h] = tela($(id)), n = Math.max(8, Math.floor((h - 8) / 9)), a = (h - 8) / n, v = H.length ? (dB(Math.max(...H.slice(-4).map(d => d[k]))) + 60) / 60 : 0;
+    for (let i = 0; i < n; i++) { const f = (i + .5) / n; g.fillStyle = f > .95 ? '#ff4a3a' : f > .8 ? cor('--ouro') : cor('--verde'); g.globalAlpha = f <= v ? 1 : .13; g.fillRect(5, h - 4 - (i + 1) * a + 1.5, w - 10, a - 3); } g.globalAlpha = 1;
+  }
 }
-const ZONAS = [[30, 90, 'Ronco'], [90, 250, 'Corpo'], [250, 700, 'Abafado'], [700, 2500, 'Fala'], [2500, 6000, 'Clareza'], [6000, 18000, 'Brilho']], GM = 15, PE = 26, gY = (v, h) => (h - PE) / 2 - v / GM * ((h - PE) / 2 - 12);
+const ZONAS = [[30, 90, 'Ronco'], [90, 250, 'Corpo'], [250, 700, 'Abafado'], [700, 2500, 'Fala'], [2500, 6000, 'Clareza'], [6000, 18000, 'Brilho']], GM = 15, PE = 20, gY = (v, h) => (h - PE) / 2 - v / GM * ((h - PE) / 2 - 12);
 let sel = -1;
 function desenhaEq() {
-  const [g, w, h] = tela($('eq')), B = h - PE; g.font = '14px "Segoe UI"'; g.textAlign = 'center';
+  const [g, w, h] = tela($('eq')), B = h - PE; g.font = '12.5px "Segoe UI"'; g.textAlign = 'center';
   ZONAS.forEach(([a, b, n], i) => { const x = fX(a, w), y = fX(b, w); if (i) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, 0, 1, B); } g.fillStyle = cor('--sub'); g.fillText(n, (x + y) / 2, h - 6); }); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, gY(0, h), w, 1);
   const an = (toca || ao.fone || ao.app)?.an; if (an) { const d = new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(d); g.beginPath(); g.moveTo(0, B); for (let x = 0; x <= w; x += 3) { let v = -200; for (let j = Math.floor(xF(x, w) / SR * 4096), f = xF(x + 3, w) / SR * 4096; j <= f; j++) v = Math.max(v, d[j] ?? -200); g.lineTo(x, B - Math.max(0, Math.min(1, (v + 105) / 85)) * B); } g.lineTo(w, B); g.fillStyle = 'rgba(255,255,255,.15)'; g.fill(); }
   const e = g.createLinearGradient(0, 0, w, 0); [['--verde', 0], ['--verde', .3], ['--azul', .45], ['--lima', .62], ['--ouro', .8]].forEach(([c, p]) => e.addColorStop(p, cor(c)));
-  const n = Math.max(2, Math.round(w / 3)), t = curva(calcula(S).bq.slice(0, 6), n); linha(g, [...t].map((v, i) => [i / (n - 1) * w, gY(v, h)]), w, B, e);
-  S.eq.forEach((p, i) => { const x = fX(p.f, w), y = gY(p.g, h), r = i === sel ? 12 : 10, q = g.createRadialGradient(x - 3, y - 4, 1, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(1, x < w * .4 ? '#2f9f78' : '#c2a23c'); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.lineWidth = i === sel ? 3 : 1.5; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); });
+  const n = Math.max(2, Math.round(w / 3)), t = curva(calcula(S).bq.filter((_, i) => i < 6 || i === 9), n); linha(g, [...t].map((v, i) => [i / (n - 1) * w, gY(v, h)]), w, B, e);
+  S.eq.forEach((p, i) => { const x = fX(p.f, w), y = gY(p.g, h), r = i === sel ? 10 : 8, q = g.createRadialGradient(x - 3, y - 4, 1, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(1, x < w * .4 ? '#2f9f78' : '#c2a23c'); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.lineWidth = i === sel ? 3 : 1.5; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); });
 }
 { const c = $('eq'); let arr = false;
   const diz = () => { const e = S.eq[sel]; if (e) $('ponto').textContent = `${(ZONAS.find(z => e.f <= z[1]) || ZONAS[5])[2]}: ${e.g > 0 ? '+' : ''}${num(e.g)} dB em ${e.f >= 1000 ? num(e.f / 1000) + ' kHz' : Math.round(e.f) + ' Hz'}`; };
@@ -267,4 +313,4 @@ function anima() { if (rodando) return; rodando = true; const q = t => {
   if (!toca && !ao.fone && !ao.app) { rodando = false; desenhaEq(); desenhaOnda(); return; }
   if (novoDado) { novoDado = false; desenhaEq(); desenhaCartoes(); desenhaOnda(); if (t - tn > 250) { tn = t; const p = dB(Math.max(...H.slice(-15).map(d => d.sai))); $('nv').textContent = p < -90 ? '' : num(p, 0) + ' dB'; $('nvT').textContent = p < -50 ? 'Silêncio' : p < -24 ? 'Volume baixo' : p > -1 ? 'Estourando' : 'Volume bom'; } } requestAnimationFrame(q); }; requestAnimationFrame(q); }
 addEventListener('resize', () => { desenhaEq(); desenhaCartoes(); desenhaOnda(); });
-prontos(); cartoes(); desenhaEq(); estado(); listas().then(() => pedeWin()).then(async () => { if (!ler('todos')) return; ocup = true; try { await ligaTudo(); } finally { ocup = false; } });
+prontos(); cartoes(); mostraCal(); desenhaEq(); desenhaCartoes(); estado(); listas().then(() => { mostraCal(); mudou(false); return pedeWin(); }).then(async () => { if (!ler('todos')) return; ocup = true; try { await ligaTudo(); } finally { ocup = false; } });

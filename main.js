@@ -29,8 +29,8 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((w, p, cb) => cb(ok(p)));
   session.defaultSession.setPermissionCheckHandler((w, p) => ok(p));
   const area = screen.getPrimaryDisplay().workAreaSize;
-  win = new BrowserWindow({ width: Math.min(1500, Math.round(area.width * .95)), height: Math.min(960, Math.round(area.height * .97)), minWidth: 980, minHeight: 640, frame: false, backgroundColor: '#0a2a2c', show: false, title: 'AudioFlow Brasil', icon: path.join(__dirname, 'icone.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, sandbox: true, zoomFactor: .9 } });
+  win = new BrowserWindow({ width: Math.min(1270, area.width), height: Math.min(730, area.height), minWidth: 1040, minHeight: 650, frame: false, backgroundColor: '#0a2a2c', show: false, title: 'AudioFlow Brasil', icon: path.join(__dirname, 'icone.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, sandbox: true } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   win.once('ready-to-show', () => { if (!process.argv.includes('--oculto')) win.show(); });
   win.on('close', e => {

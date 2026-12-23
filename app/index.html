@@ -1,25 +1,40 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline';media-src 'self' blob:">
 <title>AudioFlow Brasil</title><link rel="stylesheet" href="estilo.css"></head><body>
-<header class="v topo"><div class="luz"><button data-j="fechar" title="Fechar" aria-label="Fechar"></button><button data-j="min" title="Minimizar" aria-label="Minimizar"></button><button data-j="max" title="Aumentar" aria-label="Aumentar janela"></button></div>
-<h1>Ajuste de Microfone - AudioFlow Brasil</h1><span id="situ" class="situ" role="status"></span></header>
-<div class="meio"><aside class="v lado">
- <h2>Microfone</h2><select id="mic" aria-label="Microfone"></select>
- <label class="faixa"><span class="r"><span>Volume no Windows:</span><b id="volT"></b></span><input type="range" id="vol" min="0" max="100" class="ga"></label>
- <hr><h2>Usar em todos os programas</h2><p class="s" id="virT"></p>
- <div id="vir"><label class="w"><span><b>Voz tratada em tudo</b><small id="envT"></small></span><input type="checkbox" class="t" id="enviar"></label></div>
- <hr><h2>Efeitos do Windows</h2><p class="s">Desligue tudo para só este programa mexer na sua voz.</p>
+<header class="topo"><button id="abreCfg" class="lim" aria-expanded="false"><i data-i="engre"></i>Configurações</button>
+ <h1>Ajuste de Microfone - AudioFlow Brasil</h1><span id="situ" role="status"></span>
+ <label class="cap" id="vir"><b>Voz tratada em tudo</b><span class="i" data-d="Faz o Gravador, o Discord, o OBS e o navegador receberem a sua voz já tratada. Pode fechar a janela: o programa continua ligado perto do relógio."></span><input type="checkbox" class="t" id="enviar"></label>
+ <div class="jan"><button data-j="min" title="Minimizar" aria-label="Minimizar"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button><button data-j="max" title="Maximizar" aria-label="Maximizar"><svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z"/></svg></button><button data-j="fechar" class="x" title="Fechar" aria-label="Fechar"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></button></div></header>
+<nav class="barra"><label class="cap mic"><i data-i="mic"></i><select id="mic" aria-label="Microfone"></select></label><hr>
+ <span class="rot">Presets</span><div id="abas" class="pil" role="group" aria-label="Tipo de preset"></div><hr>
+ <button id="cal" class="b"></button></nav>
+<div class="v opcoes"><div id="pres" class="pil"></div><p class="s" id="diz"></p><p class="s" id="calT"></p><button id="calX" class="b p">Desfazer</button></div>
+<main class="v mesa" id="mesa">
+ <section class="canal ponta"><h2><i data-i="mic"></i>Entrada<span class="i" data-d="Volume do seu microfone no Windows. A barra mostra o som que está chegando: o ideal é a fala ficar no verde, sem encostar no topo."></span></h2>
+  <div class="corpo"><canvas class="med" id="mEnt"></canvas><div class="trilho"><input type="range" id="vol" min="0" max="100" class="verde" aria-label="Volume do microfone"></div></div><b class="val verde" id="volT"></b><button id="mudo" class="b p" aria-pressed="false"><i data-i="mudo"></i><span>Mutar</span></button></section>
+ <div id="fx"></div>
+ <section class="canal ponta"><h2><i data-i="som"></i>Saída<span class="i" data-d="Volume final da voz tratada. Suba até a fala ficar perto de -12 a -6 dB. Não estoura: o programa segura os picos."></span></h2>
+  <div class="corpo"><canvas class="med" id="mSai"></canvas><div class="trilho"><input type="range" id="final" min="0" max="18" step=".5" class="ouro" aria-label="Volume final"></div></div><b class="val ouro" id="finalT"></b><span class="b p nv"><b id="nv"></b> <span id="nvT">Som desligado</span></span></section>
+</main>
+<div class="v extras">
+ <label class="cap"><i data-i="corte"></i><b>Corte de graves</b><span class="i" data-d="Tira o som muito grave que não é voz: ronco do ar, batida na mesa, trânsito. Em 80 Hz quase nenhuma voz muda. Acima de 100 Hz a voz fica mais fina."></span><input type="checkbox" class="t" id="hpOn"><select id="hp" aria-label="Frequência do corte"></select></label>
+ <label class="cap"><i data-i="vento"></i><b>Anti-puff</b><span class="i" data-d="Abaixa o sopro que o P e o B fazem no microfone quando você fala bem perto."></span><input type="checkbox" class="t" id="puff"></label>
+ <label class="cap"><i data-i="barras"></i><b>Ganho automático</b><span class="i" data-d="Sobe e desce o volume sozinho, devagar, quando você chega perto ou se afasta do microfone. Nas pausas ele não mexe."></span><input type="checkbox" class="t" id="auto"></label>
+ <button id="abreFin" class="b" aria-expanded="false"><i data-i="finos"></i>Ajustes finos</button></div>
+<section class="v tom"><div class="r"><h2>Tom da voz<span class="i" data-d="Arraste os pontos: para cima aumenta, para baixo diminui. Ronco e Corpo são os graves, Abafado é o som de caixa, Fala e Clareza ajudam a entender as palavras, Brilho é o agudo. Dois cliques zeram o ponto."></span></h2><p class="s" id="ponto"></p><button id="zeraEq" class="b p"><i data-i="volta"></i>Redefinir</button></div>
+ <canvas id="eq" tabindex="0" aria-label="Gráfico do tom. Setas para os lados escolhem o ponto, para cima e para baixo mudam o volume."></canvas></section>
+<footer class="v doca"><button id="vivo" class="b"><i data-i="fone"></i><span></span></button><button id="rec" class="b"><i class="bola"></i><span></span></button>
+ <div class="seg" role="group" aria-label="Comparar"><button id="aO" aria-pressed="false">Original</button><button id="aT" aria-pressed="true">Tratada</button></div>
+ <button id="play" class="b" hidden>Ouvir</button><button id="salvar" class="b" hidden>Salvar</button><canvas id="onda"></canvas></footer>
+<aside class="v painel" id="cfg" hidden><div class="r"><h2>Configurações</h2><button class="b p" data-fecha>Fechar</button></div>
+ <h3>Usar em todos os programas</h3><p class="s" id="virT"></p><p class="s" id="envT"></p>
+ <h3>Efeitos do Windows</h3><p class="s">Desligue tudo para só este programa mexer na sua voz.</p>
  <label class="w"><span><b>Clareza e aprimoramentos</b><small id="fxT">(o Windows filtra a voz)</small></span><input type="checkbox" class="t" id="wfx"></label>
  <label class="w"><span><b>Volume automático</b><small>(outros programas mudam seu volume)</small></span><input type="checkbox" class="t" id="wvol"></label>
  <label class="w"><span><b>Baixar sons em chamadas</b><small>(abaixa os outros programas)</small></span><input type="checkbox" class="t" id="wduck"></label>
- <p class="s" id="lig"></p><button id="tudo" class="b">Desligar todos os efeitos</button>
-</aside><main>
- <section class="v tom"><div class="r"><div><h2>TOM DA VOZ</h2><p class="s" id="ponto">(arraste os pontos para mudar o grave e o agudo)</p></div><div class="pres" id="pres"></div></div>
- <canvas id="eq" tabindex="0" aria-label="Gráfico do tom. Setas para os lados escolhem o ponto, para cima e para baixo mudam o volume."></canvas></section>
- <div id="fx"></div></main></div>
-<footer class="v doca"><button id="vivo" class="b">Escutar minha voz ao vivo</button><button id="rec" class="b">Gravar e comparar</button>
- <div class="seg" role="group" aria-label="Comparar"><button id="aO" aria-pressed="false">Original</button><button id="aT" aria-pressed="true">Tratada</button></div>
- <button id="play" class="b" hidden>Ouvir</button><button id="salvar" class="b" hidden>Salvar</button>
- <canvas id="onda"></canvas><span class="niv"><b id="nv"></b> <span id="nvT">Som desligado</span></span></footer>
-<div id="msg" class="v" role="alert" hidden></div>
-<script src="app.js"></script></body></html>
+ <p class="s" id="lig"></p><button id="tudo" class="b">Desligar todos os efeitos</button></aside>
+<aside class="v painel dir" id="fin" hidden><div class="r"><h2>Ajustes finos</h2><button class="b p" data-fecha>Fechar</button></div>
+ <h3>Autotune</h3><p class="s">Escolha o tom da música. Se não souber, use "todas as notas".</p><div class="r"><select id="tomN" aria-label="Tom"></select><select id="esc" aria-label="Escala"><option value="menor">menor</option><option value="maior">maior</option><option value="livre">todas as notas</option></select></div>
+ <h3>Pausas</h3><p class="s">Grave um trecho com silêncio e fala. O programa acha o ponto certo entre o barulho e a sua voz.</p><button id="acha" class="b">Acertar pela minha gravação</button></aside>
+<div id="dica" class="v" role="tooltip" hidden></div><div id="msg" class="v" role="alert" hidden></div>
+<script src="presets.js"></script><script src="app.js"></script></body></html>

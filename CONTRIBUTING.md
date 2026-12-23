@@ -24,7 +24,7 @@ npm run dist
 `npm start` abre o programa, `npm test` mede os efeitos e `npm run dist` gera o instalador na pasta `dist`. Se mudar `nativo/audio.cs`, compile antes:
 
 ```powershell
-C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -optimize -out:audio.exe nativo\audio.cs
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -optimize -codepage:65001 -out:audio.exe nativo\audio.cs
 ```
 
 O controle dos aprimoramentos usa uma função do Windows sem documentação oficial, que pode mudar em atualizações.

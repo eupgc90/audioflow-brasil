@@ -25,3 +25,13 @@ x=saw(t=>220*2**(.5/12*Math.sin(2*Math.PI*1.5*t)));y=run(x,p=>p.tune.on=1);const
 let mj=0;for(let i=48000;i<130000;i++)mj=Math.max(mj,Math.abs(y[i]-y[i-1]));let mx=0;for(let i=48000;i<130000;i++)mx=Math.max(mx,Math.abs(x[i]-x[i-1]));console.log('maior salto entre amostras: antes',f(mx),'depois',f(mj));
 x=mk(2,t=>.2*Math.sin(2*Math.PI*7000*t));y=run(x,p=>p.esse.on=1);console.log('S suave: 7 kHz',f(rms(y,1,2)-rms(x,1,2)));x=mk(2,t=>.2*Math.sin(2*Math.PI*300*t));y=run(x,p=>p.esse.on=1);console.log('S suave: 300 Hz',f(rms(y,1,2)-rms(x,1,2)));
 x=saw(()=>200);t0=Date.now();run(x,p=>p.tune.on=1);console.log('autotune: 3 s em',Date.now()-t0,'ms');
+
+// eco: fala em sílabas num quarto que ressoa 0,5 s
+const quarto=T=>{const L=T*48000|0,r=new Float32Array(L);for(let i=240;i<L;i++)r[i]=(Math.random()*2-1)*Math.exp(-6.9*i/L);let e=0;for(const v of r)e+=v*v;for(let i=0;i<L;i++)r[i]*=.7/Math.sqrt(e);return r};
+const ir=quarto(.5),seco=mk(6,t=>{const e=t%.9<.35?1:0;let s=0;for(let h=1;h<20;h++)s+=Math.sin(2*Math.PI*(130+20*Math.sin(t*2))*h*t)/h;return .12*e*s}),mol=new Float32Array(seco.length);
+const pares=[];for(let k=0;k<ir.length;k+=7)pares.push([k,ir[k]*Math.sqrt(7)]);for(let i=0;i<mol.length;i++){let s=seco[i];for(const [k,v]of pares)if(i>=k)s+=seco[i-k]*v;mol[i]=s}
+const ecoRun=(x,v)=>{const e=new R.ruido({processorOptions:{modulo,p:{on:false,v:0,eco:v}}}),o=new Float32Array(x.length);for(let i=0;i+128<=x.length;i+=128){const b=new Float32Array(128);e.process([[x.subarray(i,i+128)]],[[b]]);o.set(b,i)}return o};
+const media=(x,a,b)=>{let s=0,c=0;for(let k=1;k<6;k++){s+=10**(rms(x,k*.9+a,k*.9+b)/10);c++}return 10*Math.log10(s/c)};
+for(const v of[20,50,100]){const y=ecoRun(mol,v),z=ecoRun(seco,v),d=1024/48000;console.log('tirar eco',v+'%: rastro depois da palavra',f(media(y,.45+d,.8)-media(mol,.45,.8)),'dB, palavra',f(media(y,.05+d,.33+d)-media(mol,.05,.33)),'dB, voz sem eco perde',f(media(z,.05+d,.33+d)-media(seco,.05,.33)),'dB')}
+x=mk(4,t=>{let s=0;for(let h=1;h<15;h++)s+=Math.sin(2*Math.PI*120*h*t)/h;const p=t%1;return .08*s+(t>2&&p>.5&&p<.62?.6*Math.sin(2*Math.PI*55*t)*Math.sin(Math.PI*(p-.5)/.12):0)});y=run(x,p=>p.puff=true);console.log('anti-puff: sopro',f(rms(y,2.5,2.62)-rms(x,2.5,2.62)),'dB, fala',f(rms(y,1.2,1.9)-rms(x,1.2,1.9)),'dB');
+for(const a of[.02,.3]){x=mk(12,t=>a*(t<9?1:.002)*Math.sin(2*Math.PI*300*t));y=run(x,p=>p.auto=-55);console.log('ganho automático: entra',f(rms(x,7,8)),'sai',f(rms(y,7,8)),'| pausa muda',f(rms(y,10,11)-rms(x,10,11)-(rms(y,7,8)-rms(x,7,8))),'dB')}
