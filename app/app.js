@@ -88,7 +88,7 @@ const erroMic = e => aviso(e.name === 'NotAllowedError' ? 'O Windows bloqueou o 
 async function ligaAo(q) {
   let st, c;
   try {
-    st = await abreMic(); c = await novo(AudioContext, { sampleRate: SR, latencyHint: 'interactive' }); if (q === 'app') await c.setSinkId($('saida').value); await c.resume();
+    st = await abreMic(); c = await novo(AudioContext, { sampleRate: SR, latencyHint: 'interactive' }); if (q === 'app') await c.setSinkId(cabo); await c.resume();
     const m = liga(c, c.createMediaStreamSource(st), S); m.st = st; ao[q] = m; if (q === 'app') m.t.gain.value = 1; else mixa();
     m.k.sai.port.onmessage = e => { if (!toca && (q === 'fone' || !ao.fone)) mede(e.data); };
     st.getAudioTracks()[0].onended = () => { desliga(q); aviso('O microfone foi desconectado.'); };
@@ -98,8 +98,16 @@ async function desliga(q) { const m = ao[q]; if (!m) return; ao[q] = null; m.st.
 async function religa() { for (const q of ['fone', 'app']) if (ao[q]) { await desliga(q); await ligaAo(q); } }
 let ocup = false; const umaVez = f => async (...a) => { if (ocup) return; ocup = true; try { await f(...a); } finally { ocup = false; } };
 $('vivo').onclick = umaVez(async () => { if (ao.fone) return desliga('fone'); parar(); await ligaAo('fone'); if (ao.fone) aviso('Use fone de ouvido. Na caixa de som o microfone apita.', 5000); });
-$('enviar').onchange = umaVez(async () => $('enviar').checked ? ligaAo('app') : desliga('app'));
-$('saida').onchange = umaVez(async () => { guarda('saida', $('saida').selectedOptions[0]?.text); if (ao.app) { await desliga('app'); await ligaAo('app'); } });
+async function ligaTudo() {     // abre o cabo virtual, manda a voz para ele e faz o Windows usar esse microfone
+  $('enviar').disabled = true; $('envT').textContent = '(ligando, leva alguns segundos)';
+  try {
+    if (!await pedeWin('cabo')) return; await listas(); if (!cabo || !win.b1) return aviso('Não encontrei o microfone virtual. Reinicie o PC e tente de novo.');
+    const real = win.id; if (!ao.app) await ligaAo('app'); if (!ao.app) return;
+    if (!await pedeWin('padrao', win.b1)) return desliga('app'); guarda('todos', true); window.pc.ativo(real);
+  } finally { $('enviar').disabled = false; estado(); }
+}
+async function desligaTudo() { guarda('todos', false); if (win) await pedeWin('padrao', win.id); window.pc.ativo(null); await desliga('app'); }
+$('enviar').onchange = async () => { if (ocup) return estado(); ocup = true; try { if ($('enviar').checked) { await ligaTudo(); if (ao.app) aviso('Pronto. Pode fechar esta janela: a voz continua tratada em todos os programas.'); } else await desligaTudo(); } finally { ocup = false; } };
 
 $('rec').onclick = umaVez(async () => {
   if (grav) return grav(); parar(); await desliga('fone'); let st;
@@ -130,14 +138,14 @@ function estado() {
   $('vivo').classList.toggle('on', !!ao.fone); $('vivo').textContent = ao.fone ? 'Parar de escutar' : 'Escutar minha voz ao vivo';
   $('rec').classList.toggle('on', !!grav); $('rec').textContent = grav ? 'Parar gravação' : cru ? 'Gravar de novo' : 'Gravar e comparar';
   $('play').hidden = $('salvar').hidden = !cru || !!grav; $('play').textContent = toca ? 'Parar' : 'Ouvir'; $('enviar').checked = !!ao.app;
-  $('situ').textContent = ao.app ? 'Enviando para o Discord e OBS' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : 'Pronto'; $('envT').textContent = ao.app ? '(ligado, pode minimizar)' : '(deixe esta janela aberta)';
+  $('situ').textContent = ao.app ? 'Ligado em todos os programas' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : 'Pronto'; $('envT').textContent = ao.app ? '(ligado, pode fechar a janela)' : '(Gravador, Discord, OBS, navegador)';
   if (!toca && !ao.fone && !ao.app && !grav) { $('nv').textContent = ''; $('nvT').textContent = 'Som desligado'; } anima();
 }
 
 /* ---------- Windows ---------- */
-let win = null, trava = ler('trava') ?? null, ocupado = false;
+let cabo = '', win = null, trava = ler('trava') ?? null, ocupado = false;
 const nomeMic = () => $('mic').selectedOptions[0]?.text || '';
-async function pedeWin(cmd = 'status', v) { const r = await window.pc.windows(cmd, nomeMic(), v); if (r.erro) { aviso('O Windows não aceitou a mudança: ' + r.erro); return; } win = r; mostraWin(); }
+async function pedeWin(cmd = 'status', v) { const r = await window.pc.windows(cmd, nomeMic(), v); if (r.erro) { aviso(cmd === 'cabo' ? r.erro + '.' : 'O Windows não aceitou a mudança: ' + r.erro); return false; } win = r; mostraWin(); return true; }
 function mostraWin() {
   if (!win) return; if (!ocupado) $('vol').value = win.volume; pinta($('vol')); $('volT').textContent = $('vol').value + '%';
   $('wfx').checked = win.fx; $('wvol').checked = trava == null; $('wduck').checked = win.duck; $('fxT').textContent = win.clareza ? '(Clareza de Voz encontrada neste microfone)' : '(o Windows filtra a voz)';
@@ -155,11 +163,11 @@ async function listas() {
   const d = await navigator.mediaDevices.enumerateDevices(), so = k => d.filter(x => x.kind === k && x.label && !['default', 'communications'].includes(x.deviceId));
   const limpa = s => s.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, ''), enche = (el, l, chave, pref) => { const q = el.selectedOptions[0]?.text || ler(chave); el.replaceChildren(...l.map(x => new Option(limpa(x.label), x.deviceId))); const i = [...el.options].findIndex(o => o.text === q), j = [...el.options].findIndex(o => pref.test(o.text)); el.selectedIndex = l.length ? Math.max(0, i >= 0 ? i : j) : -1; };
   enche($('mic'), so('audioinput').filter(x => !/voicemeeter|cable output/i.test(x.label)), 'mic', /fifine/i);
-  const vs = so('audiooutput').filter(x => /voicemeeter (aux |vaio3 )?input|cable input/i.test(x.label)); enche($('saida'), vs, 'saida', /^voicemeeter input/i); $('vir').hidden = !vs.length;
-  $('virT').textContent = vs.length ? 'Deixe o Voicemeeter aberto com o B1 aceso. No Discord e no OBS, escolha o microfone "Voicemeeter Out B1".' : 'Precisa de um cabo de áudio virtual, como o Voicemeeter, instalado no Windows.';
+  const vs = so('audiooutput').filter(x => /voicemeeter (aux |vaio3 )?input|cable input/i.test(x.label)); cabo = vs.find(x => /^voicemeeter input/i.test(x.label))?.deviceId || ''; $('vir').hidden = !cabo;
+  $('virT').textContent = cabo ? 'O Windows passa a usar o microfone "Voicemeeter Out B1", com a sua voz já tratada.' : 'Precisa do Voicemeeter instalado. Ele é gratuito e cria o microfone virtual.';
 }
-$('mic').onchange = async () => { guarda('mic', nomeMic()); if (trava != null) travar(null); await pedeWin(); await religa(); };
-navigator.mediaDevices.addEventListener('devicechange', listas);
+$('mic').onchange = async () => { guarda('mic', nomeMic()); if (trava != null) travar(null); await pedeWin(); await religa(); if (ao.app) window.pc.ativo(win.id); };
+navigator.mediaDevices.addEventListener('devicechange', async () => { await listas(); if (ler('todos') && !ao.app && !ocup && nomeMic()) { ocup = true; try { await ligaTudo(); } finally { ocup = false; } } });
 document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => window.pc.janela(b.dataset.j));
 
 /* ---------- controles ---------- */
@@ -255,4 +263,4 @@ function anima() { if (rodando) return; rodando = true; const q = t => {
   if (!toca && !ao.fone && !ao.app) { rodando = false; desenhaEq(); desenhaOnda(); return; }
   if (novoDado) { novoDado = false; desenhaEq(); desenhaCartoes(); desenhaOnda(); if (t - tn > 250) { tn = t; const p = dB(Math.max(...H.slice(-15).map(d => d.sai))); $('nv').textContent = p < -90 ? '' : num(p, 0) + ' dB'; $('nvT').textContent = p < -50 ? 'Silêncio' : p < -24 ? 'Volume baixo' : p > -1 ? 'Estourando' : 'Volume bom'; } } requestAnimationFrame(q); }; requestAnimationFrame(q); }
 addEventListener('resize', () => { desenhaEq(); desenhaCartoes(); desenhaOnda(); });
-prontos(); cartoes(); desenhaEq(); estado(); listas().then(() => pedeWin());
+prontos(); cartoes(); desenhaEq(); estado(); listas().then(() => pedeWin()).then(async () => { if (!ler('todos')) return; ocup = true; try { await ligaTudo(); } finally { ocup = false; } });

@@ -22,10 +22,10 @@ O som é tratado no seu computador. Nada é enviado para a internet.
 
 Baixe `Instalar-AudioFlow-Brasil.exe` na página [Releases](https://github.com/eupgc90/audioflow-brasil/releases/latest) e dê dois cliques. O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso.
 
-Para usar no Discord ou no OBS, instale também o [Voicemeeter](https://vb-audio.com/Voicemeeter/), que funciona como cabo de áudio virtual.
+Para usar a voz tratada no Gravador, no Discord ou no OBS, instale também o [Voicemeeter Banana](https://vb-audio.com/Voicemeeter/banana.htm), que cria o microfone virtual, e ligue **Voz tratada em tudo**. O programa continua funcionando com a janela fechada.
 
 ## Ajude a melhorar
 
 Tem uma dica, uma ideia ou achou um erro? Abra uma [Issue](https://github.com/eupgc90/audioflow-brasil/issues). Quer mexer no código? Veja o [guia](CONTRIBUTING.md).
 
-Versão 1.0.0. Feito com a ajuda do Claude Code. Licença [MIT](LICENSE).
+Versão 1.1.0. Feito com a ajuda do Claude Code. Licença [MIT](LICENSE).

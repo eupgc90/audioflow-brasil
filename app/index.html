@@ -6,13 +6,13 @@
 <div class="meio"><aside class="v lado">
  <h2>Microfone</h2><select id="mic" aria-label="Microfone"></select>
  <label class="faixa"><span class="r"><span>Volume no Windows:</span><b id="volT"></b></span><input type="range" id="vol" min="0" max="100" class="ga"></label>
+ <hr><h2>Usar em todos os programas</h2><p class="s" id="virT"></p>
+ <div id="vir"><label class="w"><span><b>Voz tratada em tudo</b><small id="envT"></small></span><input type="checkbox" class="t" id="enviar"></label></div>
  <hr><h2>Efeitos do Windows</h2><p class="s">Desligue tudo para só este programa mexer na sua voz.</p>
  <label class="w"><span><b>Clareza e aprimoramentos</b><small id="fxT">(o Windows filtra a voz)</small></span><input type="checkbox" class="t" id="wfx"></label>
  <label class="w"><span><b>Volume automático</b><small>(outros programas mudam seu volume)</small></span><input type="checkbox" class="t" id="wvol"></label>
  <label class="w"><span><b>Baixar sons em chamadas</b><small>(abaixa os outros programas)</small></span><input type="checkbox" class="t" id="wduck"></label>
  <p class="s" id="lig"></p><button id="tudo" class="b">Desligar todos os efeitos</button>
- <hr><h2>Usar no Discord e OBS</h2><p class="s" id="virT"></p>
- <div id="vir"><select id="saida" aria-label="Saída virtual"></select><label class="w"><span><b>Enviar voz tratada</b><small id="envT">(deixe esta janela aberta)</small></span><input type="checkbox" class="t" id="enviar"></label></div>
 </aside><main>
  <section class="v tom"><div class="r"><div><h2>TOM DA VOZ</h2><p class="s" id="ponto">(arraste os pontos para mudar o grave e o agudo)</p></div><div class="pres" id="pres"></div></div>
  <canvas id="eq" tabindex="0" aria-label="Gráfico do tom. Setas para os lados escolhem o ponto, para cima e para baixo mudam o volume."></canvas></section>
