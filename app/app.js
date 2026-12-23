@@ -8,7 +8,7 @@ const ESCALAS = { menor: [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0], maior: [1, 0, 1, 
 
 /* ---------- efeitos e ajustes prontos ---------- */
 const FX = [   // chave, nome, explicação, cor, rótulo, mínimo, máximo, texto do valor
-  ['melhora', 'Melhoramento da voz', 'tira ruído e eco', 'verde'],
+  ['melhora', 'Melhoramento da voz', 'tira o ruído de fundo com IA', 'verde'],
   ['corpo', 'Encorpamento da voz', 'deixa mais grave e cheia', 'ouro'],
   ['elegante', 'Voz elegante', 'mais clara e suave', 'azul'],
   ['tune', 'Autotune estilo funk', 'prende a voz na nota certa', 'lima'],
@@ -20,24 +20,25 @@ const FX = [   // chave, nome, explicação, cor, rótulo, mínimo, máximo, tex
 ];
 const monta = (eq, l, tom = 9) => ({ eqOn: true, eq, tom, escala: 'menor', fx: Object.fromEntries(FX.map(([k]) => [k, { on: !!l[k][0], v: l[k][1], ...(l[k][2] ? { x: l[k][2] } : {}) }])) });
 const PRONTOS = {
-  Natural: monta(F([60, -6, .7], [130, 1.5, 1], [350, -2, 1.2], [1200, 0], [4000, 1.5, 1], [10000, 0]), { melhora: [1, 20], corpo: [1, 20], elegante: [1, 20], tune: [0, 70], grito: [1, -3], pausa: [0, 30], nivel: [1, 40], esse: [0, 40], final: [1, 4] }),
-  Podcast: monta(F([60, -4, .7], [130, 3, 1], [350, -3, 1.2], [1200, 0], [4000, 2.5, 1], [10000, 1]), { melhora: [1, 35], corpo: [1, 50], elegante: [1, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 25], nivel: [1, 65], esse: [1, 50], final: [1, 6] }),
-  Funk: monta(F([60, -6, .7], [130, 2, 1], [350, -3, 1.2], [1200, 1], [4000, 3, 1], [10000, 2.5]), { melhora: [1, 30], corpo: [1, 40], elegante: [1, 50], tune: [1, 95], grito: [1, -2], pausa: [0, 30], nivel: [1, 75], esse: [1, 60], final: [1, 6] }),
-  'Do vídeo': monta(F([42, 7.5], [83, 5.5], [166, 3.5], [4000, -3], [8000, -3.2], [16000, 1.9]), { melhora: [1, 12, { nr: 10, rv: 1 }], corpo: [1, 10, { sat: 1, g: 0 }], elegante: [0, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 60, { thr: -33, range: 80 }], nivel: [1, 30, { thr: -15.5, ratio: 2, att: 70, rel: 100, knee: 1 }], esse: [0, 40], final: [1, 8.5] }),
+  Natural: monta(F([60, -6, .7], [130, 1.5, 1], [350, -2, 1.2], [1200, 0], [4000, 1.5, 1], [10000, 0]), { melhora: [1, 60], corpo: [1, 20], elegante: [1, 20], tune: [0, 70], grito: [1, -3], pausa: [0, 30], nivel: [1, 40], esse: [0, 40], final: [1, 4] }),
+  Podcast: monta(F([60, -4, .7], [130, 3, 1], [350, -3, 1.2], [1200, 0], [4000, 2.5, 1], [10000, 1]), { melhora: [1, 75], corpo: [1, 50], elegante: [1, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 25], nivel: [1, 65], esse: [1, 50], final: [1, 6] }),
+  Funk: monta(F([60, -6, .7], [130, 2, 1], [350, -3, 1.2], [1200, 1], [4000, 3, 1], [10000, 2.5]), { melhora: [1, 60], corpo: [1, 40], elegante: [1, 50], tune: [1, 95], grito: [1, -2], pausa: [0, 30], nivel: [1, 75], esse: [1, 60], final: [1, 6] }),
+  'Do vídeo': monta(F([42, 7.5], [83, 5.5], [166, 3.5], [4000, -3], [8000, -3.2], [16000, 1.9]), { melhora: [1, 12, { nr: 10 }], corpo: [1, 10, { sat: 1, g: 0 }], elegante: [0, 40], tune: [0, 70], grito: [1, -3], pausa: [1, 60, { thr: -33, range: 80 }], nivel: [1, 30, { thr: -15.5, ratio: 2, att: 70, rel: 100, knee: 1 }], esse: [0, 40], final: [1, 8.5] }),
 };
 let S = ler('atual') || copia(PRONTOS.Natural), nome = ler('nome') || 'Natural';
 
 function calcula(s) {          // transforma os controles simples nos números de cada efeito
   const { melhora: m, corpo: c, elegante: e, tune: t, grito: g, pausa: p, nivel: n, esse: z, final: f } = s.fx;
-  const mx = m.x || { nr: m.v * .8, rv: m.v * .15 }, cx = c.x || { sat: c.v * .02, g: c.v * .09 };
+  const mx = m.x || { nr: m.v }, cx = c.x || { sat: c.v * .02, g: c.v * .09 };
   return {
+    ruido: { on: m.on, v: mx.nr },
     bq: [...s.eq.map(b => ['peaking', b.f, b.q, s.eqOn ? b.g : 0]), ['peaking', 150, .7, c.on ? cx.g : 0], ['peaking', 320, 1, e.on ? -e.v * .04 : 0], ['highshelf', 5500, 1, e.on ? e.v * .07 : 0]],
     p: {
-      sat: { on: c.on && cx.sat > 0, v: cx.sat }, nr: { on: m.on, v: mx.nr }, rv: { on: m.on, v: mx.rv }, esse: { on: z.on, v: z.v },
+      sat: { on: c.on && cx.sat > 0, v: cx.sat }, esse: { on: z.on, v: z.v },
       tune: { on: t.on, v: t.v, tom: s.tom, escala: ESCALAS[s.escala] },
       comp: { on: n.on, ...(n.x || { thr: -12 - .2 * n.v, ratio: 1.5 + .03 * n.v, att: 10, rel: 120, knee: 6 }) },
       gate: { on: p.on, att: 3, rel: 300, ...(p.x || { thr: -65 + .5 * p.v, range: 12 + .6 * p.v }) },
-      gain: { on: f.on, v: f.v }, lim: { on: g.on, v: g.v },
+      gain: { on: f.on, v: f.v }, lim: { on: true, v: g.on ? g.v : -.5 },   // mesmo desligada, nunca deixa estourar
     }
   };
 }
@@ -46,17 +47,20 @@ function calcula(s) {          // transforma os controles simples nos números d
 let ctx, cru = null, tratado = null, toca = null, versao = 'T', grav = null, vez = 0, tproc, tmsg;
 const ao = { fone: null, app: null };
 const aviso = (t, ms = 9000) => { $('msg').textContent = t; $('msg').hidden = !t; clearTimeout(tmsg); if (t) tmsg = setTimeout(() => $('msg').hidden = true, ms); };
-async function novo(C, ...a) { const c = new C(...a); await c.audioWorklet.addModule('efeitos.js'); return c; }
+const modelo = fetch('rnnoise.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
+async function novo(C, ...a) { const c = new C(...a); c.modulo = await modelo; await c.audioWorklet.addModule('efeitos.js'); return c; }
 const contexto = async () => { ctx ??= await novo(AudioContext, { sampleRate: SR }); await ctx.resume(); return ctx; };
 function corrente(c, s) {
-  const d = calcula(s), bq = d.bq.map(() => c.createBiquadFilter());
-  const fx = new AudioWorkletNode(c, 'efeitos', { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', processorOptions: d.p });
+  const d = calcula(s), bq = d.bq.map(() => c.createBiquadFilter()), um = { outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' };
+  const ru = new AudioWorkletNode(c, 'ruido', { ...um, processorOptions: { modulo: c.modulo, p: d.ruido } }); ru.connect(bq[0]);
+  const fx = new AudioWorkletNode(c, 'efeitos', { ...um, processorOptions: d.p });
   bq.forEach((b, i) => b.connect(bq[i + 1] || fx));
   const muda = (s, ja) => {
     const d = calcula(s), por = (p, v) => ja ? p.value = v : p.setTargetAtTime(v, c.currentTime, .02);
-    d.bq.forEach(([t, f, q, g], i) => { bq[i].type = t; por(bq[i].frequency, f); por(bq[i].Q, q); por(bq[i].gain, g); }); if (!ja) fx.port.postMessage(d.p);
+    d.bq.forEach(([t, f, q, g], i) => { bq[i].type = t; por(bq[i].frequency, f); por(bq[i].Q, q); por(bq[i].gain, g); }); if (!ja) { ru.port.postMessage(d.ruido); fx.port.postMessage(d.p); }
   };
-  muda(s, true); return { ent: bq[0], sai: fx, muda };
+  muda(s, true); let ult = { ent: 0, voz: 0 }; ru.port.onmessage = e => { ult = e.data; };
+  return { ent: ru, sai: fx, muda, ouve: f => { fx.port.onmessage = e => f({ ...e.data, ...ult }); }, fim: () => { fx.port.onmessage = null; fx.disconnect(); ru.port.postMessage('fim'); fx.port.postMessage('fim'); } };
 }
 async function render(dados, s) {
   const c = await novo(OfflineAudioContext, 1, dados.length, SR), b = c.createBuffer(1, dados.length, SR), src = c.createBufferSource(); b.copyToChannel(dados, 0); src.buffer = b;
@@ -78,9 +82,9 @@ function liga(c, src, s) {
 }
 async function tocar(de = 0) {
   parar(); await desliga('fone'); const c = await contexto(), src = c.createBufferSource(), b = c.createBuffer(1, cru.length, SR); b.copyToChannel(cru, 0); src.buffer = b; src.loop = true;
-  toca = liga(c, src, S); Object.assign(toca, { src, t0: c.currentTime - de }); toca.k.sai.port.onmessage = e => toca && mede(e.data); src.start(0, de); mixa(); estado();
+  toca = liga(c, src, S); Object.assign(toca, { src, t0: c.currentTime - de }); toca.k.ouve(d => toca && mede(d)); src.start(0, de); mixa(); estado();
 }
-function parar() { if (!toca) return; toca.src.stop(); toca.k.sai.port.onmessage = null; toca.k.sai.disconnect(); toca.o.disconnect(); toca = null; zera(); estado(); }
+function parar() { if (!toca) return; toca.src.stop(); toca.k.fim(); toca.o.disconnect(); toca = null; zera(); estado(); }
 async function abreMic() {
   const id = $('mic').value, st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); return st;
 }
@@ -90,7 +94,7 @@ async function ligaAo(q) {
   try {
     st = await abreMic(); c = await novo(AudioContext, { sampleRate: SR, latencyHint: 'interactive' }); if (q === 'app') await c.setSinkId(cabo); await c.resume();
     const m = liga(c, c.createMediaStreamSource(st), S); m.st = st; ao[q] = m; if (q === 'app') m.t.gain.value = 1; else mixa();
-    m.k.sai.port.onmessage = e => { if (!toca && (q === 'fone' || !ao.fone)) mede(e.data); };
+    m.k.ouve(d => { if (!toca && (q === 'fone' || !ao.fone)) mede(d); });
     st.getAudioTracks()[0].onended = () => { desliga(q); aviso('O microfone foi desconectado.'); };
   } catch (e) { st?.getTracks().forEach(t => t.stop()); await c?.close(); erroMic(e); } estado();
 }
@@ -206,7 +210,7 @@ async function achaPausa() {
 function tela(c) { const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, W = Math.round(w * r), H = Math.round(h * r); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
 const CORES = { verde: ['--verde', '--ouro'], ouro: ['--ouro', '--ouro'], azul: ['--azul', '--verde'], lima: ['--lima', '--ouro'] };
 const grad = (g, w, [a, b]) => { const x = g.createLinearGradient(0, 0, w, 0); x.addColorStop(0, cor(a)); x.addColorStop(1, cor(b)); return x; };
-const PT = 60, exemplo = i => { const x = i / PT, v = .75 * Math.abs(Math.sin(x * 9.5)) * (.5 + .5 * Math.abs(Math.sin(i * 2.3))); const m = 57 + 2.6 * Math.sin(x * 7); return { ent: v + .1, limpo: v, comp: v * .7, antes: i > 24 && i < 40 ? 1.1 : v * .6, sai: v * .6, red: -v * 9, ess: 1 - .5 * (i % 13 < 3), aberto: v > .22, f0: 440 * 2 ** ((m - 69) / 12), alvo: 440 * 2 ** ((Math.round(m) - 69) / 12), ex: 1 }; };
+const PT = 60, exemplo = i => { const x = i / PT, v = .75 * Math.abs(Math.sin(x * 9.5)) * (.5 + .5 * Math.abs(Math.sin(i * 2.3))); const m = 57 + 2.6 * Math.sin(x * 7); return { ent: v + .1, voz: v, limpo: v, comp: v * .7, antes: i > 24 && i < 40 ? 1.1 : v * .6, sai: v * .6, red: -v * 9, ess: 1 - .5 * (i % 13 < 3), aberto: v > .22, f0: 440 * 2 ** ((m - 69) / 12), alvo: 440 * 2 ** ((Math.round(m) - 69) / 12), ex: 1 }; };
 let H = [], novoDado = false; const zera = () => { H = []; desenhaCartoes(); desenhaOnda(); };
 function mede(d) { H.push(d); if (H.length > 180) H.shift(); novoDado = true; }
 const F0 = 30, F1 = 18000, fX = (f, w) => Math.log(f / F0) / Math.log(F1 / F0) * w, xF = (x, w) => F0 * (F1 / F0) ** (x / w);
@@ -223,7 +227,7 @@ function desenhaCartoes() {
       for (const [q, a, l] of [['f0', .45, 2], ['alvo', 1, 3.5]]) { g.beginPath(); let pen = false; dados.forEach((d, i) => { if (!d?.f0) { pen = false; return; } const Y = y(d[q]); pen ? g.lineTo(i * px, Y) : g.moveTo(i * px, Y); pen = true; }); g.globalAlpha = a; g.lineWidth = l; g.lineJoin = 'round'; g.strokeStyle = q === 'f0' ? '#fff' : e; g.stroke(); g.globalAlpha = 1; } return;
     }
     dados.forEach((d, i) => { if (!d) return;
-      if (k === 'melhora') { bar(i, A(d.ent), .3); bar(i, A(d.limpo), 1); }
+      if (k === 'melhora') { bar(i, A(d.ent), .3); bar(i, A(d.voz), 1); }
       if (k === 'grito') { bar(i, A(d.antes), .3); bar(i, A(d.ex ? Math.min(d.antes, .72) : d.sai), 1); }
       if (k === 'pausa') bar(i, A(d.comp), d.aberto ? 1 : .22);
       if (k === 'nivel') { bar(i, A(d.limpo), .3); bar(i, A(d.ex ? .2 + d.limpo * .45 : d.comp), 1); }

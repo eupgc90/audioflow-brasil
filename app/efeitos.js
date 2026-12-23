@@ -1,76 +1,30 @@
-// Efeitos de voz escritos do zero. Ordem: saturação, ruído/eco, S suave, autotune, compressor, portão, ganho, limitador.
+// Efeitos de voz escritos do zero. Ordem: ruído, equalizador, saturação, S suave, autotune, compressor, portão, ganho, limitador.
 const db = x => 20 * Math.log10(Math.max(x, 1e-9));
 const lin = d => Math.pow(10, d / 20);
-const N = 1024, HOP = 256, BINS = N / 2 + 1;
 
-class Limpeza {               // redução de ruído e de eco por espectro
-  constructor(sr) {
-    this.win = Float32Array.from({ length: N }, (_, i) => Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)));
-    this.cos = Float32Array.from({ length: N / 2 }, (_, i) => Math.cos(2 * Math.PI * i / N));
-    this.sin = Float32Array.from({ length: N / 2 }, (_, i) => Math.sin(2 * Math.PI * i / N));
-    this.inb = new Float32Array(N); this.out = new Float32Array(N);
-    this.re = new Float32Array(N); this.im = new Float32Array(N);
-    this.P = new Float32Array(BINS); this.noise = new Float32Array(BINS); this.g = new Float32Array(BINS).fill(1);
-    this.late = new Float32Array(BINS); this.tmp = new Float32Array(BINS);
-    this.hist = Array.from({ length: 10 }, () => new Float32Array(BINS));
-    this.pos = 0; this.frames = 0; this.decay = Math.exp(-13.8 * HOP / (0.4 * sr));
+class Ruido extends AudioWorkletProcessor {   // separa a voz do ruído com a rede neural RNNoise, antes dos outros efeitos
+  constructor(o) {
+    super(); this.p = o.processorOptions.p; this.vivo = true;
+    this.port.onmessage = e => { if (e.data === 'fim') this.vivo = false; else this.p = e.data; };
+    const w = new WebAssembly.Instance(o.processorOptions.modulo, { env: { __assert_fail() { throw new Error('rnnoise'); }, emscripten_resize_heap: () => 0 }, wasi_snapshot_preview1: { fd_write: () => 0 } }).exports;
+    w.emscripten_stack_init(); w.__wasm_call_ctors(); this.w = w; this.st = w.rnnoise_create(0); this.a = w.malloc(1920); this.b = w.malloc(1920);
+    this.F = 480; this.pos = 0; this.out = new Float32Array(480); this.seco = new Float32Array(1440); this.sp = 0; this.m = this.p.on ? lin(-.3 * this.p.v) : 1;
+    this.ent = 0; this.limpo = 0; this.n = 0;
   }
-  fft(re, im) {
-    for (let i = 1, j = 0; i < N; i++) {
-      let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
-      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
-    }
-    for (let len = 2; len <= N; len <<= 1) {
-      const h = len >> 1, st = N / len;
-      for (let i = 0; i < N; i += len) for (let k = 0; k < h; k++) {
-        const c = this.cos[k * st], s = -this.sin[k * st], a = i + k, b = a + h;
-        const xr = re[b] * c - im[b] * s, xi = re[b] * s + im[b] * c;
-        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+  process(inp, outp) {
+    const x = inp[0][0], out = outp[0][0], alvo = lin(-.3 * this.p.v), on = this.p.on; let e = new Float32Array(this.w.memory.buffer, this.a, 480);
+    for (let i = 0; i < out.length; i++) {
+      const v = x ? x[i] : 0; let y = v;
+      if (on) {                // mistura um pouco do som original, atrasado igual, para a voz ficar natural
+        e[this.pos] = v * 32768; this.m += (alvo - this.m) * .0005;
+        y = this.out[this.pos] * (1 - this.m) + this.seco[this.sp] * this.m;
+        this.seco[this.sp] = v; this.sp = (this.sp + 1) % 1440;
+        if (++this.pos === 480) { this.pos = 0; this.w.rnnoise_process_frame(this.st, this.b, this.a); const r = new Float32Array(this.w.memory.buffer, this.b, 480); for (let k = 0; k < 480; k++) this.out[k] = r[k] / 32768; e = new Float32Array(this.w.memory.buffer, this.a, 480); }
       }
+      out[i] = y; if (Math.abs(v) > this.ent) this.ent = Math.abs(v); if (Math.abs(y) > this.limpo) this.limpo = Math.abs(y);
     }
-  }
-  frame(nr, rv) {
-    const { re, im, win, P, noise, g, tmp, late } = this;
-    for (let i = 0; i < N; i++) { re[i] = this.inb[i] * win[i]; im[i] = 0; }
-    this.fft(re, im);
-    let energy = 0;
-    const old = this.hist[this.frames % 10];
-    const nFloor = lin(-30 * nr), rFloor = lin(-24 * rv);
-    for (let k = 0; k < BINS; k++) {
-      const p = re[k] * re[k] + im[k] * im[k]; energy += p;
-      P[k] = 0.8 * P[k] + 0.2 * p;
-      late[k] = late[k] * this.decay + (1 - this.decay) * old[k]; old[k] = p;
-    }
-    if (energy > 1e-7) {
-      this.frames++;
-      for (let k = 0; k < BINS; k++) {
-        if (this.frames < 25) noise[k] = noise[k] ? Math.min(noise[k] * 1.05, P[k]) : P[k];
-        else if (P[k] < noise[k]) noise[k] = 0.9 * noise[k] + 0.1 * P[k];
-        else noise[k] *= 1.003;
-        const gn = Math.max(nFloor, Math.sqrt(Math.max(0, 1 - 3 * noise[k] / (P[k] + 1e-12))));
-        const gr = Math.max(rFloor, Math.sqrt(Math.max(0, 1 - 0.7 * late[k] / (P[k] + 1e-12))));
-        tmp[k] = gn * gr;
-      }
-      for (let k = 0; k < BINS; k++) {
-        const a = tmp[Math.max(0, k - 1)], c = tmp[Math.min(BINS - 1, k + 1)];
-        const alvo = 0.25 * a + 0.5 * tmp[k] + 0.25 * c;
-        g[k] += (alvo - g[k]) * (alvo > g[k] ? 0.7 : 0.25);
-      }
-    }
-    for (let k = 0; k < BINS; k++) {
-      re[k] *= g[k]; im[k] *= g[k];
-      if (k && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; }
-    }
-    for (let i = 0; i < N; i++) im[i] = -im[i];
-    this.fft(re, im);
-    this.out.copyWithin(0, HOP); this.out.fill(0, N - HOP);
-    for (let i = 0; i < N; i++) this.out[i] += re[i] / N * win[i] * 0.5;
-  }
-  run(x, nr, rv) {
-    this.inb[N - HOP + this.pos] = x;
-    const y = this.out[this.pos];
-    if (++this.pos === HOP) { this.pos = 0; this.frame(nr, rv); this.inb.copyWithin(0, HOP); }
-    return y;
+    if ((this.n += out.length) >= 1536) { this.port.postMessage({ ent: this.ent, voz: this.limpo }); this.n = this.ent = this.limpo = 0; }
+    return this.vivo;
   }
 }
 
@@ -122,12 +76,11 @@ class Efeitos extends AudioWorkletProcessor {
   constructor(o) {
     super();
     this.p = o.processorOptions;
-    this.port.onmessage = e => { this.p = e.data; };
-    this.limpa = new Limpeza(sampleRate);
+    this.vivo = true; this.port.onmessage = e => { if (e.data === 'fim') this.vivo = false; else this.p = e.data; };
     this.tune = new Autotune(sampleRate); this.h = new Float64Array(8); this.antes = 0; this.eh = 0; this.ef = 0; this.eg = 1;
     const w = 2 * Math.PI * 5000 / sampleRate, al = Math.sin(w) / 1.414, a0 = 1 + al, cw = Math.cos(w);
     this.hc = [-2 * cw / a0, (1 - al) / a0, (1 + cw) / 2 / a0, (1 - cw) / 2 / a0];
-    this.nv = { ent: 0, limpo: 0, comp: 0, ess: 1 };
+    this.nv = { limpo: 0, comp: 0, ess: 1 };
     this.rms = 0; this.cg = 0; this.env = 0; this.gg = 0; this.hold = 0; this.aberto = false;
     this.L = Math.round(sampleRate * 0.002);
     this.dl = new Float32Array(this.L); this.mn = new Float32Array(this.L).fill(1); this.av = new Float32Array(this.L).fill(1);
@@ -136,8 +89,7 @@ class Efeitos extends AudioWorkletProcessor {
   process(inp, outp) {
     const x = inp[0][0], out = outp[0][0], p = this.p, sr = sampleRate, L = this.L;
     const co = ms => 1 - Math.exp(-1000 / (Math.max(ms, 0.05) * sr));
-    const sat = p.sat.on ? p.sat.v * 0.4 : 0, limpar = p.nr.on || p.rv.on;
-    const nr = p.nr.on ? p.nr.v / 100 : 0, rv = p.rv.on ? p.rv.v / 100 : 0;
+    const sat = p.sat.on ? p.sat.v * 0.4 : 0;
     const c = p.comp, cR = co(5), cA = co(c.att), cS = co(c.rel);
     const g = p.gate, gA = co(g.att), gS = co(g.rel / 3), eD = co(20);
     const abre = lin(g.thr), fecha = lin(g.thr - 4), chao = lin(-g.range);
@@ -145,9 +97,7 @@ class Efeitos extends AudioWorkletProcessor {
     const nv = this.nv, cE = co(8), cA1 = co(1), pisoS = lin(-.15 * p.esse.v);
     for (let i = 0; i < out.length; i++) {
       let v = x ? x[i] : 0;
-      if (Math.abs(v) > nv.ent) nv.ent = Math.abs(v);
       if (sat > 0) v = Math.tanh(v * sat) / sat;
-      if (limpar) v = this.limpa.run(v, nr, rv);
       if (Math.abs(v) > nv.limpo) nv.limpo = Math.abs(v);
       // S suave: abaixa só o agudo quando ele domina a fala
       if (p.esse.on) {
@@ -196,14 +146,15 @@ class Efeitos extends AudioWorkletProcessor {
     }
     if ((this.n += out.length) >= 1536) {
       this.port.postMessage({ ...nv, sai: this.pico, antes: this.antes, red: this.minComp, aberto: this.aberto, f0: p.tune.on ? this.tune.f0 : 0, alvo: this.tune.alvo });
-      this.n = 0; this.pico = this.antes = this.minComp = 0; nv.ent = nv.limpo = nv.comp = 0; nv.ess = 1;
+      this.n = 0; this.pico = this.antes = this.minComp = 0; nv.limpo = nv.comp = 0; nv.ess = 1;
     }
-    return true;
+    return this.vivo;
   }
 }
 
 class Captura extends AudioWorkletProcessor {   // grava o microfone sem compactar
   process(inp) { if (inp[0][0]) this.port.postMessage(inp[0][0].slice()); return true; }
 }
+registerProcessor('ruido', Ruido);
 registerProcessor('efeitos', Efeitos);
 registerProcessor('captura', Captura);

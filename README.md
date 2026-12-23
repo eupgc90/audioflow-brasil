@@ -7,7 +7,7 @@
 ## O que tem dentro
 
 - **Tom da voz:** equalizador de arrastar, com ajustes prontos (Natural, Podcast, Funk)
-- **Melhoramento da voz:** tira ruído e eco
+- **Melhoramento da voz:** tira o ruído de fundo com IA (ventilador, umidificador)
 - **Encorpamento da voz:** deixa mais grave e cheia
 - **Voz elegante:** mais clara e suave
 - **Autotune estilo funk:** prende a voz na nota certa
@@ -28,4 +28,4 @@ Para usar a voz tratada no Gravador, no Discord ou no OBS, instale também o [Vo
 
 Tem uma dica, uma ideia ou achou um erro? Abra uma [Issue](https://github.com/eupgc90/audioflow-brasil/issues). Quer mexer no código? Veja o [guia](CONTRIBUTING.md).
 
-Versão 1.1.0. Feito com a ajuda do Claude Code. Licença [MIT](LICENSE).
+Versão 1.2.0. Feito com a ajuda do Claude Code. Licença [MIT](LICENSE). A redução de ruído usa o [RNNoise](https://github.com/xiph/rnnoise) ([licenças](app/LICENCAS-DE-TERCEIROS.txt)).
