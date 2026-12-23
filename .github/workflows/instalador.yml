@@ -1,0 +1,22 @@
+# Ao receber uma versão (ex.: v1.0.0), testa, gera o instalador e publica em Releases
+name: Instalador
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -optimize -out:audio.exe nativo\audio.cs
+      - run: npm run dist -- --publish never
+      - run: gh release create $env:GITHUB_REF_NAME "dist/Instalar-AudioFlow-Brasil.exe" --title "AudioFlow Brasil $env:GITHUB_REF_NAME" --notes "Baixe o Instalar-AudioFlow-Brasil.exe e dê dois cliques. O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso."
+        env:
+          GH_TOKEN: ${{ github.token }}

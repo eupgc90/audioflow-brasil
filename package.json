@@ -1,0 +1,43 @@
+{
+  "name": "audioflow-brasil",
+  "productName": "AudioFlow Brasil",
+  "version": "1.0.0",
+  "description": "Ajuste de microfone ao vivo",
+  "author": "AudioFlow Brasil",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "test": "node testes/efeitos.test.js app/efeitos.js"
+  },
+  "build": {
+    "appId": "br.audioflow.app",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icone.png",
+      "app/**"
+    ],
+    "extraResources": [
+      "audio.exe"
+    ],
+    "electronLanguages": [
+      "pt-BR"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Instalar-AudioFlow-Brasil.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT"
+}

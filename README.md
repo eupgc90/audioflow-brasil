@@ -1,0 +1,31 @@
+# AudioFlow Brasil
+
+**Todos os ajustes de microfone num lugar só.** Programa gratuito e de código aberto para Windows que melhora a sua voz ao vivo.
+
+![Tela do programa](imagens/tela.png)
+
+## O que tem dentro
+
+- **Tom da voz:** equalizador de arrastar, com ajustes prontos (Natural, Podcast, Funk)
+- **Melhoramento da voz:** tira ruído e eco
+- **Encorpamento da voz:** deixa mais grave e cheia
+- **Voz elegante:** mais clara e suave
+- **Autotune estilo funk:** prende a voz na nota certa
+- **Proteção contra grito:** segura o volume no limite
+- **Silêncio nas pausas, volume equilibrado, S mais suave e volume final**
+- **Efeitos do Windows:** mostra e desliga o que o Windows faz na sua voz
+- **Teste na hora:** grave, compare antes e depois, ou se escute ao vivo com fone
+
+O som é tratado no seu computador. Nada é enviado para a internet.
+
+## Como instalar
+
+Baixe `Instalar-AudioFlow-Brasil.exe` na página [Releases](https://github.com/eupgc90/audioflow-brasil/releases/latest) e dê dois cliques. O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso.
+
+Para usar no Discord ou no OBS, instale também o [Voicemeeter](https://vb-audio.com/Voicemeeter/), que funciona como cabo de áudio virtual.
+
+## Ajude a melhorar
+
+Tem uma dica, uma ideia ou achou um erro? Abra uma [Issue](https://github.com/eupgc90/audioflow-brasil/issues). Quer mexer no código? Veja o [guia](CONTRIBUTING.md).
+
+Versão 1.0.0. Feito com a ajuda do Claude Code. Licença [MIT](LICENSE).
