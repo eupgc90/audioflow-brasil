@@ -15,21 +15,21 @@ Object.assign(video.s.fx.melhora, { x: { nr: 10 } }); Object.assign(video.s.fx.c
 const ABAS = {
   Gameplay: {
     'Jogo limpo': pr('voz clara e pouco barulho, serve para quase tudo', [-3, 0, -3, 1, 3, 0], 90, [80, 0, 20, 0, -3, 40, 50, 30, 5]),
-    'Mouse e teclado': pr('segura ao máximo os cliques entre as frases', [-4, 0, -2, 1, 2, -2], 100, [100, 0, 0, 0, -3, 65, 40, 40, 5]),
+    'Mouse e teclado': pr('segura ao máximo os cliques entre as frases', [-4, 0, -2, 1, 2, -2], 100, [100, 0, 0, 0, -3, 40, 40, 40, 5]),
     'Chamar o time': pr('voz na frente, para ser entendido no meio dos tiros', [-6, -2, -4, 2.5, 4.5, 0], 120, [90, 0, 20, 0, -2, 45, 75, 40, 6]),
-    'Susto e grito': pr('segura os gritos sem abaixar a fala normal', [-3, 1, -3, 0, 2, 0], 90, [75, 15, 10, 0, -6, 35, 85, 50, 5]),
+    'Susto e grito': pr('segura os gritos sem abaixar a fala normal', [-3, 1, -4, 1.5, 1, -2], 90, [75, 20, 0, 0, -8, 35, 55, 50, 4]),
   },
   Podcast: {
     Podcast: pr('cheia, próxima e com volume parecido o tempo todo', [-3, 2, -3, 0, 2.5, 1], 80, [70, 35, 25, 0, -3, 25, 50, 45, 5]),
-    Conversa: pr('leve, quase sem parecer tratada', [-3, 1, -2, 0, 1.5, 0], 75, [60, 15, 10, 0, -3, 0, 20, 30, 4]),
+    Conversa: pr('leve, quase sem parecer tratada', [-1, 3, -1.5, 0, .5, 1], 70, [50, 30, 0, 0, -3, 0, 25, 30, 4]),
     'Voz de rádio': pr('grave e firme, estilo locutor', [0, 4, -4, 0, 3, 1.5], 70, [75, 65, 30, 0, -3, 30, 80, 60, 5]),
     Narração: pr('clara e calma, para vídeos e audiolivros', [-3, 1.5, -2.5, .5, 2, 1], 75, [80, 20, 30, 0, -3, 35, 45, 60, 4]),
   },
   Live: {
     Live: pr('volume firme para falar horas com o jogo ou a música tocando', [-3, 1.5, -3, 1, 3, 1], 85, [75, 25, 25, 0, -3, 35, 80, 50, 5]),
-    'Só conversando': pr('voz quente e próxima', [-2, 2.5, -3, 0, 2, 1], 80, [70, 40, 25, 0, -3, 25, 60, 45, 5]),
+    'Só conversando': pr('voz quente e próxima', [-1, 3.5, -2, -.5, 1, 0], 75, [70, 55, 10, 0, -3, 25, 60, 45, 4]),
     Energia: pr('brilhante e animada', [-4, 0, -3, 1, 4, 2.5], 95, [75, 15, 40, 0, -3, 30, 85, 65, 6]),
-    'Quarto barulhento': pr('ventilador, rua ou umidificador por perto', [-5, 0, -2, 1, 2, -2], 110, [100, 10, 0, 0, -3, 50, 40, 30, 5]),
+    'Quarto barulhento': pr('ventilador, rua ou umidificador por perto', [-5, 0, -2, 1, 2, -2], 110, [100, 10, 0, 0, -3, 40, 40, 30, 5]),
   },
   Música: {
     Canto: pr('natural, para voz e violão', [-3, 0, -2, 0, 2, 2], 80, [30, 10, 25, 0, -3, 0, 40, 45, 3]),
@@ -45,8 +45,11 @@ const ABAS = {
   },
 };
 // tirar eco, em %: na música fica desligado, porque ele atrasa um pouco o som para quem se escuta
-const ECO = { Gameplay: 35, Podcast: 35, Live: 35, Música: 0, Natural: 20, Conversa: 20, Reunião: 40, 'Quarto barulhento': 50, 'Do vídeo': 0 };
+const ECO = { Gameplay: 50, Podcast: 50, Live: 50, Música: 0, Natural: 30, Conversa: 30, Reunião: 55, 'Quarto barulhento': 65, 'Do vídeo': 0 };
 for (const [a, l] of Object.entries(ABAS)) for (const [n, p] of Object.entries(l)) { const v = ECO[n] ?? ECO[a]; p.s.fx.eco = { on: v > 0, v: v || 30 }; }
 // ajustes guardados por versões antigas não têm os efeitos novos
-const completa = s => { s.fx.eco ??= { on: false, v: 30 }; s.puff ??= false; s.auto ??= false; s.hpOn ??= !!s.hp; s.hp ||= 80; return s; };
+const completa = s => {
+  const n = JSON.parse(JSON.stringify(ABAS.Natural.Natural.s)), t = { ...n, hpOn: false, puff: false, ...s, fx: {} }; if (!Array.isArray(t.eq) || t.eq.length !== 6) t.eq = n.eq;
+  for (const k in n.fx) t.fx[k] = Number.isFinite(s?.fx?.[k]?.v) ? s.fx[k] : { ...n.fx[k], on: false }; t.hp ||= 80; return t;
+};
 const achaPreset = n => { for (const [aba, l] of Object.entries(ABAS)) if (l[n]) return { aba, ...l[n] }; };

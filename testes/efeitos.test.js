@@ -6,6 +6,7 @@ const rms=(x,a,b)=>{let s=0;for(let i=a*48000|0;i<b*48000;i++)s+=x[i]*x[i];retur
 const peak=x=>20*Math.log10(x.reduce((m,v)=>Math.max(m,Math.abs(v)),0));
 const mk=(s,f)=>Float32Array.from({length:s*48000},(_,i)=>f(i/48000));
 const sin=a=>mk(3,t=>a*Math.sin(2*Math.PI*440*t));const f=n=>n.toFixed(2);
+let falhas=0;const ok=(nome,v,min,max)=>{if(!(v>=min&&v<=max)){falhas++;console.log('FALHOU:',nome,f(v),'fora de',min,'a',max)}};
 let x=sin(.5),y=run(x,()=>{});console.log('neutro muda nível (0):',f(rms(y,1,2)-rms(x,1,2)));
 y=run(x,p=>{p.comp={on:1,thr:-15.5,ratio:2,att:70,rel:100,knee:1}});console.log('compressor: esperado',f((-15.5-rms(x,1,2))/2),'medido',f(rms(y,2,3)-rms(x,2,3)));
 y=run(sin(.9),p=>{p.gain={on:1,v:20};p.lim.on=1});console.log('limitador pico (<=-3):',f(peak(y)));
@@ -35,3 +36,12 @@ const media=(x,a,b)=>{let s=0,c=0;for(let k=1;k<6;k++){s+=10**(rms(x,k*.9+a,k*.9
 for(const v of[20,50,100]){const y=ecoRun(mol,v),z=ecoRun(seco,v),d=1024/48000;console.log('tirar eco',v+'%: rastro depois da palavra',f(media(y,.45+d,.8)-media(mol,.45,.8)),'dB, palavra',f(media(y,.05+d,.33+d)-media(mol,.05,.33)),'dB, voz sem eco perde',f(media(z,.05+d,.33+d)-media(seco,.05,.33)),'dB')}
 x=mk(4,t=>{let s=0;for(let h=1;h<15;h++)s+=Math.sin(2*Math.PI*120*h*t)/h;const p=t%1;return .08*s+(t>2&&p>.5&&p<.62?.6*Math.sin(2*Math.PI*55*t)*Math.sin(Math.PI*(p-.5)/.12):0)});y=run(x,p=>p.puff=true);console.log('anti-puff: sopro',f(rms(y,2.5,2.62)-rms(x,2.5,2.62)),'dB, fala',f(rms(y,1.2,1.9)-rms(x,1.2,1.9)),'dB');
 for(const a of[.02,.3]){x=mk(12,t=>a*(t<9?1:.002)*Math.sin(2*Math.PI*300*t));y=run(x,p=>p.auto=-55);console.log('ganho automático: entra',f(rms(x,7,8)),'sai',f(rms(y,7,8)),'| pausa muda',f(rms(y,10,11)-rms(x,10,11)-(rms(y,7,8)-rms(x,7,8))),'dB')}
+
+// limites: se algum efeito sair do esperado, o teste falha e o instalador não é gerado
+x=sin(.5);ok('neutro',rms(run(x,()=>{}),1,2)-rms(x,1,2),-.05,.05);ok('compressor',rms(run(x,p=>{p.comp={on:1,thr:-15.5,ratio:2,att:70,rel:100,knee:1}}),2,3)-rms(x,2,3),-3.4,-3.1);
+ok('limitador',peak(run(sin(.9),p=>{p.gain={on:1,v:20};p.lim.on=1})),-3.2,-2.99);ok('anti-grito',rms(run(sin(.9),p=>{p.lim={on:1,medio:1,v:-6}}),1,2),-16,-14);
+ok('S em 7 kHz',(x=mk(2,t=>.2*Math.sin(2*Math.PI*7000*t)),rms(run(x,p=>p.esse.on=1),1,2)-rms(x,1,2)),-12,-5);x=sin(.1);ok('S em 440 Hz',rms(run(x,p=>p.esse.on=1),1,2)-rms(x,1,2),-.1,.1);
+{const y=ecoRun(mol,50),d=1024/48000;ok('eco, rastro',media(y,.45+d,.8)-media(mol,.45,.8),-20,-5);ok('eco, palavra',media(y,.05+d,.33+d)-media(mol,.05,.33),-3,.1)}
+x=saw(()=>225);ok('autotune',1200*Math.log2(f0(run(x,p=>p.tune.on=1),2)/220),-5,5);
+{const e=new R.ruido({processorOptions:{modulo,p:{on:true,v:60}}}),n=mk(4,()=>.02*(Math.random()*2-1)),o=new Float32Array(n.length);for(let i=0;i+128<=n.length;i+=128){const b=new Float32Array(128);e.process([[n.subarray(i,i+128)]],[[b]]);o.set(b,i)}ok('ruído',rms(o,2,4)-rms(n,2,4),-25,-12)}
+console.log(falhas?falhas+' teste(s) falharam':'Tudo certo');process.exitCode=falhas?1:0;

@@ -8,7 +8,7 @@ if (!app.requestSingleInstanceLock()) app.exit();   // já está aberto: a outra
 const mostra = () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
 app.on('second-instance', mostra);
 const exe = app.isPackaged ? path.join(process.resourcesPath, 'audio.exe') : path.join(__dirname, 'audio.exe');
-const PERMITIDOS = ['status', 'volume', 'fx', 'duck', 'cabo', 'padrao'];
+const PERMITIDOS = ['status', 'volume', 'fx', 'duck', 'cabo', 'padrao', 'esconde'];
 let fila = Promise.resolve();   // um pedido por vez, na ordem
 ipcMain.handle('windows', (_, cmd, nome, valor) => fila = fila.then(() => new Promise(ok => {
   if (!PERMITIDOS.includes(cmd)) return ok({ erro: 'comando inválido' });
@@ -37,6 +37,7 @@ app.whenReady().then(() => {
     if (saindo || !ativo) return; e.preventDefault(); win.hide();
     if (!avisou) { avisou = true; new Notification({ title: 'AudioFlow Brasil continua ligado', body: 'Sua voz segue tratada em todos os programas. Para abrir ou sair, use o ícone perto do relógio.' }).show(); }
   });
+  win.webContents.on('render-process-gone', () => { if (!saindo) setTimeout(() => win.reload(), 1000); });   // a tela caiu: abre de novo
   win.on('session-end', () => { saindo = true; });
   bandeja = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icone.png')).resize({ width: 32, height: 32 })); bandeja.setToolTip('AudioFlow Brasil'); bandeja.on('click', mostra);
   bandeja.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir', click: mostra }, { type: 'separator' }, { label: 'Sair e voltar ao microfone normal', click: () => app.quit() }]));

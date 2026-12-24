@@ -8,6 +8,8 @@
 |---|---|
 | `app/efeitos.js` | Efeitos de som |
 | `app/app.js`, `index.html`, `estilo.css` | Tela |
+| `app/presets.js` | Presets prontos |
+| `app/previa.js` | Calcula a gravação tratada para comparar |
 | `nativo/audio.cs` | Controle das opções do Windows |
 | `main.js`, `preload.js` | Janela do programa (Electron) |
 | `testes/` | Medições dos efeitos |

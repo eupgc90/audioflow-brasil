@@ -6,15 +6,12 @@
 
 ## O que tem dentro
 
-- **20 presets em abas:** Gameplay, Podcast, Live, Música e Geral. Clique e ouça a sua voz mudar
-- **Ajuste ao seu microfone:** fale 11 segundos e os presets se acertam ao volume, ao barulho e ao timbre dele
+- **20 presets em abas:** Natural, Gameplay, Podcast, Live e Música. Clique e ouça a sua voz mudar. Os seus ficam na aba Meus
+- **Ajuste automático:** fale por alguns segundos e os presets se acertam ao seu microfone
+- **Ruído:** tira ventilador, umidificador e teclado com IA
+- **Tirar eco, Pausas, Graves, Clareza, Compressor, De-esser, Anti-grito e Autotune,** cada um com um controle e uma explicação simples
+- **Corte de graves, Anti-puff e Ganho automático**
 - **Tom da voz:** equalizador de arrastar
-- **Melhoramento da voz:** tira o ruído de fundo com IA (ventilador, umidificador)
-- **Encorpamento da voz:** deixa mais grave e cheia
-- **Voz elegante:** mais clara e suave
-- **Autotune estilo funk:** prende a voz na nota certa
-- **Proteção contra grito:** segura o volume no limite
-- **Silêncio nas pausas, volume equilibrado, S mais suave e volume final**
 - **Efeitos do Windows:** mostra e desliga o que o Windows faz na sua voz
 - **Teste na hora:** grave, compare antes e depois, ou se escute ao vivo com fone
 
