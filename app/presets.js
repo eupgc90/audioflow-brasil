@@ -32,7 +32,7 @@ const ABAS = {
     'Quarto barulhento': pr('ventilador, rua ou umidificador por perto', [-5, 0, -2, 1, 2, -2], 110, [100, 10, 0, 0, -3, 40, 40, 30, 5]),
   },
   Música: {
-    Canto: pr('natural, para voz e violão', [-3, 0, -2, 0, 2, 2], 80, [30, 10, 25, 0, -3, 0, 40, 45, 3]),
+    Canto: pr('natural, para voz e violão', [-3, 0, -2, 0, 2, 2], 80, [0, 10, 25, 0, -3, 0, 40, 45, 3]),
     Funk: pr('autotune forte, bem na cara', [-6, 2, -3, 1, 3, 2.5], 90, [60, 40, 50, 95, -2, 0, 75, 60, 5]),
     Trap: pr('autotune médio e brilho', [-6, 0, -4, 0, 3, 4], 100, [60, 15, 50, 80, -2, 0, 80, 70, 5]),
     Rap: pr('seca, forte e na frente da batida', [-5, 1, -4, 1.5, 3.5, 1.5], 90, [60, 30, 30, 0, -2, 20, 85, 65, 5]),

@@ -117,7 +117,7 @@ class Efeitos extends AudioWorkletProcessor {
     this.tune = new Autotune(sampleRate); this.h = new Float64Array(8); this.eh = 0; this.ef = 0; this.eg = 1;
     const w = 2 * Math.PI * 4000 / sampleRate, al = Math.sin(w) / 1.414, a0 = 1 + al, cw = Math.cos(w);
     this.hc = [-2 * cw / a0, (1 - al) / a0, (1 + cw) / 2 / a0, (1 - cw) / 2 / a0];
-    this.dv = new Divide(150, sampleRate); this.pg = 1; this.pe = 0; this.fala = .01; this.nf = 2400; this.ae = 0; this.ag = 0; this.ap = -120; this.am = -99; this.st = 0; this.gr = 0; this.gc = 0;
+    this.dv = new Divide(150, sampleRate); this.pg = 1; this.pe = 0; this.fala = .01; this.nf = 2400; this.ae = 0; this.ag = 0; this.ap = -120; this.am = -99; this.st = 0; this.gr = 0; this.gc = 0; this.pm = this.p.puff ? 1 : 0; this.tm = this.p.tune.on ? 1 : 0;
     this.rms = 0; this.cg = 0; this.env = 0; this.gg = 0; this.hold = 0; this.aberto = false;
     this.L = Math.round(sampleRate * 0.002);
     this.dl = new Float32Array(this.L); this.mn = new Float32Array(this.L).fill(1); this.av = new Float32Array(this.L).fill(1);
@@ -135,9 +135,10 @@ class Efeitos extends AudioWorkletProcessor {
     for (let i = 0; i < out.length; i++) {
       let v = x ? x[i] : 0;
       // anti-puff: abaixa o sopro do P e do B, que é grave e muito mais forte que a fala
-      if (p.puff) {
-        this.dv.run(v); const { lo, hi } = this.dv, l = Math.abs(lo), h = Math.abs(hi); this.pe = l > this.pe ? this.pe + (l - this.pe) * cA1 : this.pe + (l - this.pe) * cP;
-        if (h > .0015) this.fala += (h - this.fala) * Math.max(cF, 1 / ++this.nf); const lim = this.fala * 3.5, t = this.pe > lim ? Math.max(.08, lim / this.pe) : 1; this.pg += (t - this.pg) * (t < this.pg ? cA1 : cP); v = lo * this.pg + hi;
+      this.dv.run(v); this.pm = p.puff ? Math.min(1, this.pm + 1 / 480) : Math.max(0, this.pm - 1 / 480);
+      if (this.pm > 0) {
+        const { lo, hi } = this.dv, l = Math.abs(lo), h = Math.abs(hi); this.pe = l > this.pe ? this.pe + (l - this.pe) * cA1 : this.pe + (l - this.pe) * cP;
+        if (h > .0015) this.fala += (h - this.fala) * Math.max(cF, 1 / ++this.nf); const lim = this.fala * 3.5, t = this.pe > lim ? Math.max(.08, lim / this.pe) : 1; this.pg += (t - this.pg) * (t < this.pg ? cA1 : cP); v += (lo * this.pg + hi - v) * this.pm;
       }
       // ganho automático: leva a fala devagar para -20 dB e para de mexer nas pausas
       if (p.auto) {
@@ -157,7 +158,8 @@ class Efeitos extends AudioWorkletProcessor {
         const q = this.eh / (this.ef + 1e-6), t = p.esse.on && q > .35 && this.ef > .001 ? Math.max(pisoS, (.35 / q) ** (1 + p.esse.v / 50)) : 1;
         this.eg += (t - this.eg) * (t < this.eg ? cA1 : cE); v = lo + hf * this.eg;
       }
-      if (p.tune.on) v = this.tune.run(v, p.tune); else { const t = this.tune; t.b[t.w] = v; t.w = (t.w + 1) & 8191; }
+      this.tm = p.tune.on ? Math.min(1, this.tm + 1 / 480) : Math.max(0, this.tm - 1 / 480);
+      if (this.tm > 0) v += (this.tune.run(v, p.tune) - v) * this.tm; else { const t = this.tune; t.b[t.w] = v; t.w = (t.w + 1) & 8191; }
       // compressor
       this.rms += (v * v - this.rms) * cR;
       let red = 0;

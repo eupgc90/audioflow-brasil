@@ -17,6 +17,8 @@
 
 O som é tratado no seu computador. Nada é enviado para a internet.
 
+Antes de desinstalar, desligue a chave **Voz tratada em tudo**, para o Windows voltar ao seu microfone normal.
+
 ## Como instalar
 
 Baixe `Instalar-AudioFlow-Brasil.exe` na página [Releases](https://github.com/eupgc90/audioflow-brasil/releases/latest) e dê dois cliques. O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso.

@@ -94,13 +94,14 @@ function liga(c, src, s) {
   const k = corrente(c, s), o = c.createGain(), t = c.createGain(), an = c.createAnalyser(); an.fftSize = 4096; o.gain.value = t.gain.value = 0;
   src.connect(k.ent); src.connect(o).connect(c.destination); k.sai.connect(t).connect(c.destination); k.sai.connect(an); return { c, k, o, t, an };
 }
+let vezT = 0;
 async function tocar(de = 0) {
-  parar(); await desliga('fone'); const c = await contexto(), src = c.createBufferSource(), b = c.createBuffer(1, cru.length, SR); b.copyToChannel(cru, 0); src.buffer = b; src.loop = true;
+  const eu = ++vezT; parar(); await desliga('fone'); const c = await contexto(); if (eu !== vezT) return; const src = c.createBufferSource(), b = c.createBuffer(1, cru.length, SR); b.copyToChannel(cru, 0); src.buffer = b; src.loop = true;
   toca = liga(c, src, S); Object.assign(toca, { src, t0: c.currentTime - de }); toca.k.ouve(d => toca && mede(d)); src.start(0, de); mixa(); estado();
 }
 function parar() { if (!toca) return; toca.src.stop(); toca.k.fim(); toca.o.disconnect(); toca = null; zera(); estado(); }
 async function abreMic() {
-  const id = $('mic').value, st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); return st;
+  const id = $('mic').value; if (!id) throw new DOMException('sem microfone', 'NotFoundError'); const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); return st;
 }
 const erroMic = e => aviso(e.name === 'NotAllowedError' ? 'O Windows bloqueou o microfone. Abra Configurações, Privacidade, Microfone e libere os aplicativos.' : /NotFound|Overconstrained/.test(e.name) ? 'Nenhum microfone encontrado. Confira o cabo USB.' : e.name === 'NotReadableError' ? 'O microfone está ocupado por outro programa. Feche o outro programa e tente de novo.' : 'Não consegui abrir o som: ' + e.message);
 async function ligaAo(q) {
@@ -114,7 +115,7 @@ async function ligaAo(q) {
 }
 async function desliga(q) { const m = ao[q]; if (!m) return; ao[q] = null; m.st.getTracks().forEach(t => t.stop()); await m.c.close(); if (!ao.fone && !ao.app) zera(); estado(); }
 let ocup = false; const vaga = async () => { while (ocup) await new Promise(r => setTimeout(r, 50)); };
-async function religa() { await vaga(); ocup = true; try { for (const q of ['fone', 'app']) if (ao[q]) { await desliga(q); await ligaAo(q); } } finally { ocup = false; } } const umaVez = f => async (...a) => { if (ocup) return; ocup = true; try { await f(...a); } finally { ocup = false; } };
+async function religa() { await vaga(); ocup = true; const tinha = !!ao.app; try { for (const q of ['fone', 'app']) if (ao[q]) { await desliga(q); await ligaAo(q); } } finally { ocup = false; } if (tinha && !ao.app) voltaTudo(); } const umaVez = f => async (...a) => { if (ocup) return; ocup = true; try { await f(...a); } finally { ocup = false; } };
 $('vivo').onclick = umaVez(async () => { if (ao.fone) return desliga('fone'); parar(); await ligaAo('fone'); if (ao.fone) aviso('Use fone de ouvido. Na caixa de som o microfone apita.', 5000); });
 async function ligaTudo() {     // abre o cabo virtual, manda a voz para ele e faz o Windows usar esse microfone
   $('enviar').disabled = true; $('situ').textContent = 'Ligando, leva alguns segundos';
@@ -124,10 +125,11 @@ async function ligaTudo() {     // abre o cabo virtual, manda a voz para ele e f
     if (!await pedeWin('padrao', win.b1)) return desliga('app'); guarda('todos', true); guarda('real', real); window.pc.ativo(real);
   } finally { $('enviar').disabled = false; estado(); }
 }
-async function desligaTudo() { if (!await pedeWin('padrao', ler('real') || win?.id)) return estado(); guarda('todos', false); window.pc.ativo(null); await desliga('app'); }
+async function desligaTudo() { if (!await pedeWin('padrao', ler('real') || win?.id) && ao.app) return estado(); guarda('todos', false); window.pc.ativo(null); await desliga('app'); estado(); }
 async function voltaTudo() {   // ao abrir ou religar o microfone: tenta algumas vezes, porque junto com o Windows o som demora a ficar pronto
-  if (win && win.padrao === win.b1) window.pc.ativo(ler('real') || win.id);
+  if (ler('todos') && win && win.padrao === win.b1) window.pc.ativo(ler('real') || win.id);
   for (let i = 0; i < 5 && ler('todos') && !ao.app; i++) { if (i) await new Promise(r => setTimeout(r, 6000)); if (!nomeMic() || ocup || ao.app || !ler('todos')) continue; ocup = true; try { await ligaTudo(); } finally { ocup = false; } }
+  if (ler('todos') && !ao.app && !ocup && nomeMic() && await pedeWin() && !ao.app && win.padrao === win.b1) await pedeWin('padrao', win.id);   // não deu: o Windows volta ao microfone real
 }
 $('enviar').onchange = async () => { if (ocup) return estado(); ocup = true; try { if ($('enviar').checked) { await ligaTudo(); if (ao.app) aviso('Pronto. Pode fechar esta janela: a voz continua tratada em todos os programas.'); } else await desligaTudo(); } finally { ocup = false; } };
 
@@ -161,9 +163,9 @@ function estado() {
   const tx = (b, t) => $(b).querySelector('span').textContent = t;
   $('vivo').classList.toggle('on', !!ao.fone); tx('vivo', ao.fone ? 'Parar de escutar' : 'Escutar minha voz');
   $('rec').classList.toggle('on', !!grav); tx('rec', grav ? 'Parar gravação' : cru ? 'Gravar de novo' : 'Gravar e comparar');
-  $('play').hidden = $('salvar').hidden = !cru || !!grav; $('play').textContent = toca ? 'Parar' : 'Ouvir'; $('enviar').checked = !!ao.app; $('acha').disabled = !cru; $('cal').disabled = !!grav;
+  $('play').hidden = $('salvar').hidden = !cru || !!grav; $('play').textContent = toca ? 'Parar' : 'Ouvir'; $('enviar').checked = !!(ao.app || ler('todos')); $('acha').disabled = !cru; $('cal').disabled = !!grav;
   $('mudo').setAttribute('aria-pressed', mudo); tx('mudo', mudo ? 'Mutado' : 'Mutar');
-  $('situ').textContent = mudo ? 'Microfone mutado' : ao.app ? 'Ligado em todos os programas' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : 'Pronto'; $('envT').textContent = ao.app ? 'Ligado. Pode fechar a janela.' : 'Desligado. A chave fica no alto da janela.';
+  $('situ').textContent = mudo ? 'Microfone mutado' : ao.app ? 'Ligado em todos os programas' : ao.fone ? 'Escutando ao vivo' : grav ? 'Gravando' : ler('todos') ? 'Esperando o microfone' : 'Pronto'; $('envT').textContent = ao.app ? 'Ligado. Pode fechar a janela.' : ler('todos') ? 'Esperando o microfone. Desligue a chave para cancelar.' : 'Desligado. A chave fica no alto da janela.';
   if (!toca && !ao.fone && !ao.app && !grav) { $('nv').textContent = ''; $('nvT').textContent = 'Som desligado'; } anima();
 }
 $('mudo').onclick = () => { mudo = !mudo; for (const st of [ao.fone?.st, ao.app?.st, stGrav]) st?.getAudioTracks().forEach(t => t.enabled = !mudo); estado(); };
@@ -175,7 +177,7 @@ async function pedeWin(cmd = 'status', v) { const r = await window.pc.windows(cm
 function mostraWin() {
   if (!win) return; if (!ocupado) $('vol').value = win.volume; pinta($('vol')); $('volT').textContent = $('vol').value + '%';
   $('wfx').checked = win.fx; $('wvol').checked = trava == null; $('wduck').checked = win.duck; $('fxT').textContent = win.clareza ? '(Clareza de Voz encontrada neste microfone)' : '(o Windows filtra a voz)';
-  const n = win.fx + (trava == null) + win.duck; $('lig').textContent = n ? `${n} ${n > 1 ? 'efeitos do Windows ainda ligados' : 'efeito do Windows ainda ligado'}` : 'Tudo desligado. Só este programa mexe na voz.'; $('tudo').disabled = !n; $('ext').textContent = win.extras ? `Esconder ${win.extras} aparelhos extras` : 'Mostrar aparelhos extras';
+  const n = win.fx + (trava == null) + win.duck; $('lig').textContent = n ? `${n} ${n > 1 ? 'efeitos do Windows ainda ligados' : 'efeito do Windows ainda ligado'}` : 'Tudo desligado. Só este programa mexe na voz.'; $('tudo').disabled = !n; $('ext').hidden = !win.b1; $('ext').textContent = win.extras ? `Esconder ${win.extras} aparelhos extras` : 'Mostrar aparelhos extras';
 }
 const travar = v => { trava = v; guarda('trava', v); };
 $('wfx').onchange = async () => { await pedeWin('fx', $('wfx').checked ? 1 : 0); mostraWin(); await religa(); };
